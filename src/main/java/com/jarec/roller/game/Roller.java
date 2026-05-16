@@ -28,5 +28,4 @@ public class Roller extends SimpleApplication {
     public void simpleInitApp() {
         new App(assetManager, rootNode);
     }
-
 }
