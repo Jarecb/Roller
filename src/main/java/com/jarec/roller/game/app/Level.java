@@ -176,11 +176,13 @@ class Level {
                 Geometry testingCubeGeom = new Geometry(ballName + "_TestPlatform", testingBoxMesh);
 
                 Material testMat = new Material(assetManager, "Common/MatDefs/Misc/Unshaded.j3md");
-                testMat.setColor("Color", ColorRGBA.Gray);
+                testMat.setColor("Color", ColorRGBA.Blue);
                 testingCubeGeom.setMaterial(testMat);
 
                 // Positioned a short distance under the ball's base
                 testingCubeGeom.setLocalTranslation(s.x, s.y - (s.size + 5.0f), s.z);
+
+                Spatial outlinedCube = applyInvertedHullOutline(testingCubeGeom, assetManager, lineThickness);
 
                 // Pass precise shape parameters to construction map
                 BoxCollisionShape boxShape = new BoxCollisionShape(new Vector3f(1.5f, 0.2f, 1.5f));
@@ -190,10 +192,10 @@ class Level {
                 testingCubePhys.setRestitution(0.7f);
                 testingCubePhys.setFriction(0.4f);
 
-                testingCubeGeom.addControl(testingCubePhys);
+                outlinedCube.addControl(testingCubePhys);
 
                 physicsState.getPhysicsSpace().add(testingCubePhys);
-                rootNode.attachChild(testingCubeGeom);
+                rootNode.attachChild(outlinedCube);
             }
             // END TEMPORARY TESTING CODE
         }
@@ -259,11 +261,13 @@ class Level {
             Geometry fallbackCubeGeom = new Geometry("Fallback_TestPlatform", fallbackBoxMesh);
 
             Material testMat = new Material(assetManager, "Common/MatDefs/Misc/Unshaded.j3md");
-            testMat.setColor("Color", ColorRGBA.Gray);
+            testMat.setColor("Color", ColorRGBA.Blue);
             fallbackCubeGeom.setMaterial(testMat);
 
             // Positioned right under the fallback ball coordinates (0, 5, 0)
             fallbackCubeGeom.setLocalTranslation(0f, 5.0f, 0f);
+
+            Spatial outlinedCube = applyInvertedHullOutline(fallbackCubeGeom, assetManager, lineThickness);
 
             BoxCollisionShape fallbackBoxShape = new BoxCollisionShape(new Vector3f(1.5f, 0.2f, 1.5f));
             RigidBodyControl fallbackCubePhys = new RigidBodyControl(fallbackBoxShape, 0.0f);
@@ -271,10 +275,10 @@ class Level {
             fallbackCubePhys.setRestitution(0.7f);
             fallbackCubePhys.setFriction(0.4f);
 
-            fallbackCubeGeom.addControl(fallbackCubePhys);
+            outlinedCube.addControl(fallbackCubePhys);
 
             physicsState.getPhysicsSpace().add(fallbackCubePhys);
-            rootNode.attachChild(fallbackCubeGeom);
+            rootNode.attachChild(outlinedCube);
         }
         // END TEMPORARY TESTING CODE
     }
