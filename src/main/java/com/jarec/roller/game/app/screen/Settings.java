@@ -61,6 +61,8 @@ public class Settings {
                 SettingsStore.setFullscreen(fullscreen);
                 SettingsStore.setStartLevel(startLevel);
                 SettingsStore.save();
+                // attempt to apply fullscreen change immediately
+                applyFullscreenChange(fullscreen);
                 remove();
                 if (onClose != null) onClose.run();
             } else if (isInside(backText, lastMouseX, lastMouseY)) {
@@ -134,6 +136,46 @@ public class Settings {
             if (saveText != null) guiNode.detachChild(saveText);
             if (backText != null) guiNode.detachChild(backText);
             app.getInputManager().removeRawInputListener(mouseListener);
+            try { app.getInputManager().setCursorVisible(false); } catch (Exception ignored) {}
+            try { app.getFlyByCamera().setEnabled(true); } catch (Exception ignored) {}
         } catch (Exception ignored) {}
+    }
+
+    private void applyFullscreenChange(boolean fs) {
+        try {
+            // Try to get current AppSettings via context.getSettings() using reflection (safe across contexts)
+            com.jme3.system.AppSettings as = null;
+            try {
+                Object ctx = app.getContext();
+                if (ctx != null) {
+                    try {
+                        java.lang.reflect.Method m = ctx.getClass().getMethod("getSettings");
+                        Object maybe = m.invoke(ctx);
+                        if (maybe instanceof com.jme3.system.AppSettings) {
+                            as = (com.jme3.system.AppSettings) maybe;
+                        }
+                    } catch (NoSuchMethodException nsme) {
+                        // ignore
+                    }
+                }
+            } catch (Throwable ignore) {}
+
+            if (as == null) {
+                as = new com.jme3.system.AppSettings(true);
+            }
+
+            as.setFullscreen(fs);
+            app.setSettings(as);
+
+            // Restarting the app applies the new settings
+            try {
+                app.restart();
+            } catch (Throwable t) {
+                // If restart not supported, fall back to stop/start via System exit request
+                System.out.println("Fullscreen change saved. Restart the application to apply display mode.");
+            }
+        } catch (Throwable t) {
+            System.out.println("Unable to apply fullscreen change at runtime. Please restart the game. Error: " + t.getMessage());
+        }
     }
 }
