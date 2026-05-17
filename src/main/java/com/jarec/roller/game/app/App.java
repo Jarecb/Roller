@@ -12,9 +12,10 @@ public class App {
     public App(SimpleApplication app) {
         this.assetManager = app.getAssetManager();
         this.rootNode = app.getRootNode();
-        var startLevel = 2;
-        // show loading UI inside the same game window; when New Game is pressed, initialize
-        new Loading(app, () -> initializeGame(startLevel));
+        // read start level from settings store (defaults to 2)
+        int startLevel = com.jarec.roller.game.SettingsStore.getStartLevel();
+        // show loading UI inside the same game window; when New Game is pressed, initialize using current setting
+        new Loading(app, () -> initializeGame(com.jarec.roller.game.SettingsStore.getStartLevel()));
     }
 
     private void initializeGame(int level) {

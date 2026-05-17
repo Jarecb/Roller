@@ -56,7 +56,9 @@ public class Loading {
             } else if (isInside(loadGameText, lastMouseX, lastMouseY)) {
                 System.out.println("Load Game clicked (not implemented)");
             } else if (isInside(settingsText, lastMouseX, lastMouseY)) {
-                System.out.println("Settings clicked (not implemented)");
+                // open settings screen: remove loading UI so settings doesn't overlay
+                remove();
+                new com.jarec.roller.game.app.screen.Settings(app, () -> Loading.this.show());
             }
         }
     };
