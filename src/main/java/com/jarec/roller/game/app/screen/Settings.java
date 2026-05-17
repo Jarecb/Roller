@@ -61,7 +61,7 @@ public class Settings {
                 startLevel = startLevel >= 10 ? 1 : startLevel + 1;
                 updateTexts();
             } else if (isInside(saveText, lastMouseX, lastMouseY)) {
-                SettingsStore.setFullscreen(fullscreen);
+                SettingsStore.setFullScreen(fullscreen);
                 SettingsStore.setStartLevel(startLevel);
                 SettingsStore.save();
                 // attempt to apply fullscreen change immediately
@@ -81,7 +81,7 @@ public class Settings {
         this.guiNode = app.getGuiNode();
         this.onClose = onClose;
 
-        this.fullscreen = SettingsStore.isFullscreen();
+        this.fullscreen = SettingsStore.getFullScreen();
         this.startLevel = SettingsStore.getStartLevel();
 
         show();

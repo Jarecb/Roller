@@ -14,6 +14,9 @@ public final class SettingsStore {
     private static volatile boolean fullscreen = false;
     private static volatile int startLevel = 2;
 
+    private static final String FULL_SCREEN = "fullscreen";
+    private static final String START_LEVEL = "startLevel";
+
     static {
         load();
     }
@@ -24,13 +27,9 @@ public final class SettingsStore {
         if (FILE.exists()) {
             try (InputStream in = new FileInputStream(FILE)) {
                 props.load(in);
-                fullscreen = Boolean.parseBoolean(props.getProperty("fullscreen", "false"));
-                try {
-                    startLevel = Integer.parseInt(props.getProperty("startLevel", "2"));
-                } catch (NumberFormatException e) {
-                    startLevel = 2;
-                }
-            } catch (IOException e) {
+                fullscreen = Boolean.parseBoolean(props.getProperty(FULL_SCREEN, "false"));
+                parseStartLevel(props.getProperty(START_LEVEL, "2"));
+            } catch (IOException _) {
                 // ignore and use defaults
             }
         } else {
@@ -38,24 +37,32 @@ public final class SettingsStore {
             fullscreen = Boolean.parseBoolean(System.getProperty("roller.fullscreen", "false"));
             try {
                 startLevel = Integer.parseInt(System.getProperty("roller.startLevel", "2"));
-            } catch (NumberFormatException e) {
+            } catch (NumberFormatException _) {
                 startLevel = 2;
             }
         }
     }
 
+    private static void parseStartLevel(String value) {
+        try {
+            startLevel = Integer.parseInt(value);
+        } catch (NumberFormatException _) {
+            startLevel = 2;
+        }
+    }
+
     public static synchronized void save() {
         try (OutputStream out = new FileOutputStream(FILE)) {
-            props.setProperty("fullscreen", Boolean.toString(fullscreen));
-            props.setProperty("startLevel", Integer.toString(startLevel));
+            props.setProperty(FULL_SCREEN, Boolean.toString(fullscreen));
+            props.setProperty(START_LEVEL, Integer.toString(startLevel));
             props.store(out, "Roller settings");
-        } catch (IOException e) {
+        } catch (IOException _) {
             // ignore
         }
     }
 
-    public static boolean isFullscreen() { return fullscreen; }
-    public static int getStartLevel() { return startLevel; }
-    public static synchronized void setFullscreen(boolean f) { fullscreen = f; props.setProperty("fullscreen", Boolean.toString(f)); }
-    public static synchronized void setStartLevel(int lvl) { startLevel = lvl; props.setProperty("startLevel", Integer.toString(lvl)); }
+    public static synchronized boolean getFullScreen() { return fullscreen; }
+    public static synchronized int getStartLevel() { return startLevel; }
+    public static synchronized void setFullScreen(boolean f) { fullscreen = f; props.setProperty(FULL_SCREEN, Boolean.toString(f)); }
+    public static synchronized void setStartLevel(int lvl) { startLevel = lvl; props.setProperty(START_LEVEL, Integer.toString(lvl)); }
 }
