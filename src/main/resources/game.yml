@@ -1,3 +1,5 @@
 # Game settings
 ball:
   size: 1.0
+test:
+  value: true

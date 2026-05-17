@@ -1,5 +1,6 @@
 package com.jarec.roller.game.app.screen;
 
+import com.jarec.roller.game.GameProperties;
 import com.jme3.app.SimpleApplication;
 import com.jme3.asset.AssetManager;
 import com.jme3.scene.Node;
@@ -94,12 +95,15 @@ public class Settings {
         try { font = assetManager.loadFont("Interface/Fonts/Default.fnt"); } catch (Exception ignored) {}
 
         fullscreenText = createText("Fullscreen: " + (fullscreen ? "ON" : "OFF"), 28, screenW / 2f - 120, screenH / 2f + 40);
-        levelText = createText("Start Level: " + startLevel, 28, screenW / 2f - 120, screenH / 2f);
+        guiNode.attachChild(fullscreenText);
+        // game.yml contains nested key 'test.value', map accordingly
+        if (GameProperties.getBoolean("test.value", false)) {
+            levelText = createText("Start Level: " + startLevel, 28, screenW / 2f - 120, screenH / 2f);
+            guiNode.attachChild(levelText);
+        }
         saveText = createText("Save", 28, screenW / 2f - 120, screenH / 2f - 40);
         backText = createText("Back", 28, screenW / 2f + 40, screenH / 2f - 40);
 
-        guiNode.attachChild(fullscreenText);
-        guiNode.attachChild(levelText);
         guiNode.attachChild(saveText);
         guiNode.attachChild(backText);
 
