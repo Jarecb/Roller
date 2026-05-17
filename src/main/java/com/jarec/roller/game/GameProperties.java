@@ -17,6 +17,7 @@ import java.util.function.Function;
  * - Falls back to game.properties when YAML is not present.
  */
 public final class GameProperties {
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger(GameProperties.class);
 
     private static final Map<String, String> props = new HashMap<>();
 
@@ -25,9 +26,10 @@ public final class GameProperties {
         try (InputStream in = GameProperties.class.getClassLoader().getResourceAsStream("game.yml")) {
             if (in != null) {
                 loadYaml(in);
+                LOG.info("Loaded game.yml configuration");
             }
         } catch (Exception _) {
-            // ignore - defaults will be used
+            LOG.info("game.yml not found or failed to load, falling back to defaults");
         }
     }
 

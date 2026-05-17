@@ -23,15 +23,18 @@ class Level {
     private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger(Level.class);
 
     public Level(int level, AssetManager assetManager, Node rootNode) {
+        LOG.info("Attempting to load level {}", level);
         try {
             String jsonStr = LevelData.readResource("levels.json");
             if (jsonStr == null) {
+                LOG.warn("Configuration file 'levels.json' not found. Reverting to fallback level.");
                 loadFallbackLevel(assetManager, rootNode);
                 return;
             }
 
             String levelJsonStr = LevelData.findLevelObject(jsonStr, level);
             if (levelJsonStr == null) {
+                LOG.warn("Level {} configuration was not found in levels.json. Reverting to fallback level.", level);
                 loadFallbackLevel(assetManager, rootNode);
                 return;
             }
@@ -45,13 +48,14 @@ class Level {
             boolean ballsLoaded = setupBalls(levelObj, assetManager, rootNode);
 
             if (ballsLoaded) {
-                LOG.info("Loaded level {} successfully with light and skybox assets applied.", level);
+                LOG.info("Successfully loaded and initialized level {}.", level);
                 return; // done successfully
+            } else {
+                LOG.warn("Level {} data structure parsing failed to parse 'balls' block. Reverting to fallback.", level);
             }
 
         } catch (Exception e) {
-            LOG.info("Failed to load level data: {}", e.getMessage());
-            LOG.error("Failed to load level data", e);
+            LOG.error("Unexpected error encountered while loading level {}", level, e);
         }
 
         // Fallback execution if configurations fail or balls array is missing
@@ -60,7 +64,10 @@ class Level {
 
     private void setupSkybox(JSONObject levelObj, AssetManager assetManager, Node rootNode) {
         JSONObject skyboxObj = levelObj.optJSONObject("skybox");
-        if (skyboxObj == null) return;
+        if (skyboxObj == null) {
+            LOG.debug("No skybox configuration defined for this level.");
+            return;
+        }
 
         String right = skyboxObj.optString("right", null);
         String left = skyboxObj.optString("left", null);
@@ -70,6 +77,7 @@ class Level {
         String bottom = skyboxObj.optString("bottom", null);
 
         if (right == null || left == null || back == null || front == null || top == null || bottom == null) {
+            LOG.warn("Skybox mapping ignored: One or more texture paths are missing from the configuration.");
             return;
         }
 
@@ -82,6 +90,7 @@ class Level {
 
         Spatial sky = SkyFactory.createSky(assetManager, texRight, texLeft, texBack, texFront, texTop, texBottom);
         rootNode.attachChild(sky);
+        LOG.debug("Skybox assets successfully loaded and attached to root node.");
     }
 
     private void setupLights(JSONObject levelObj, Node rootNode) {
@@ -96,6 +105,9 @@ class Level {
                     ambientColorArr.getFloat(3)
             ));
             rootNode.addLight(al);
+            LOG.debug("Ambient light profile applied.");
+        } else if (ambientColorArr != null) {
+            LOG.warn("Ambient light array provided but failed validation: Array length must be >= 4.");
         }
 
         // Handle Directional Lights Array using our updated LevelData parser
@@ -108,6 +120,7 @@ class Level {
                 dl.setColor(new ColorRGBA(ls.color[0], ls.color[1], ls.color[2], ls.color[3]));
                 rootNode.addLight(dl);
             }
+            LOG.debug("Configured {} directional lights.", lightSpecs.size());
         }
     }
 
@@ -121,7 +134,9 @@ class Level {
         for (LevelData.BallSpec s : specs) {
             Geometry geom = new Ball(assetManager, s.size).getGeom();
             geom.setLocalTranslation(s.x, s.y, s.z);
-            geom.setName(s.id != null ? s.id : "ball");
+
+            String ballName = s.id != null ? s.id : "ball";
+            geom.setName(ballName);
 
             if (s.hasMaterial) {
                 applyBallMaterial(geom, assetManager, s);
@@ -130,6 +145,7 @@ class Level {
             var lineThickness = GameProperties.getFloat("render.lineThickness", 0.04f);
             Spatial outlinedBall = applyInvertedHullOutline(geom, assetManager, lineThickness);
             rootNode.attachChild(outlinedBall);
+            LOG.trace("Instantiated ball element '{}' at position [{}, {}, {}]", ballName, s.x, s.y, s.z);
         }
 
         LOG.info("Configured {} cartoon-outlined balls.", specs.size());
@@ -151,6 +167,7 @@ class Level {
             if (diffuseColor.a < 1.0f) {
                 mat.getAdditionalRenderState().setBlendMode(RenderState.BlendMode.Alpha);
                 geom.setQueueBucket(RenderQueue.Bucket.Transparent);
+                LOG.trace("Applied transparency rendering pipeline to object '{}' (Alpha: {})", geom.getName(), diffuseColor.a);
             }
         }
         if (s.specular != null && s.specular.length >= 4) {
@@ -162,7 +179,7 @@ class Level {
     }
 
     private void loadFallbackLevel(AssetManager assetManager, Node rootNode) {
-        LOG.info("Using default level with one ball");
+        LOG.info("Initializing baseline default fallback level profile.");
         Geometry ball = new Ball(assetManager).getGeom();
         var lineThickness = GameProperties.getFloat("render.lineThickness", 0.04f);
         Spatial outlinedFallback = applyInvertedHullOutline(ball, assetManager, lineThickness);
