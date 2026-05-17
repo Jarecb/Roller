@@ -9,10 +9,10 @@ import java.util.Map;
 import java.util.HashMap;
 import java.util.List;
 import java.util.ArrayList;
+import java.util.function.Function;
 
 /**
  * Game properties loader with YAML support.
- *
  * - Loads src/main/resources/game.yml if present (simple inline YAML parser for basic key/value and nested maps).
  * - Falls back to game.properties when YAML is not present.
  */
@@ -26,7 +26,7 @@ public final class GameProperties {
             if (in != null) {
                 loadYaml(in);
             }
-        } catch (Exception e) {
+        } catch (Exception _) {
             // ignore - defaults will be used
         }
     }
@@ -38,48 +38,91 @@ public final class GameProperties {
             String line;
             List<String> prefixes = new ArrayList<>();
             while ((line = r.readLine()) != null) {
-                // replace tabs with two spaces to normalize indentation
-                String normalized = line.replace('\t', ' ');
-                int leading = 0;
-                while (leading < normalized.length() && normalized.charAt(leading) == ' ') leading++;
-                String s = normalized.substring(leading);
-                if (s.isEmpty() || s.startsWith("#")) continue;
-
-                int level = Math.max(0, leading / 2);
-
-                if (s.endsWith(":") && s.indexOf(':') == s.length() - 1) {
-                    String key = s.substring(0, s.length() - 1).trim();
-                    // ensure prefixes size
-                    while (prefixes.size() <= level) prefixes.add(null);
-                    prefixes.set(level, key);
-                    // clear deeper levels
-                    for (int i = level + 1; i < prefixes.size(); i++) prefixes.set(i, null);
-                    continue;
-                }
-
-                int colon = s.indexOf(':');
-                if (colon < 0) continue;
-                String key = s.substring(0, colon).trim();
-                String value = s.substring(colon + 1).trim();
-                if ((value.startsWith("\"") && value.endsWith("\"")) || (value.startsWith("'") && value.endsWith("'"))) {
-                    value = value.substring(1, value.length() - 1);
-                }
-
-                StringBuilder full = new StringBuilder();
-                for (int i = 0; i < level; i++) {
-                    String p = i < prefixes.size() ? prefixes.get(i) : null;
-                    if (p != null && !p.isEmpty()) {
-                        if (full.length() > 0) full.append('.');
-                        full.append(p);
-                    }
-                }
-                if (!key.isEmpty()) {
-                    if (full.length() > 0) full.append('.');
-                    full.append(key);
-                }
-                props.put(full.toString(), value);
+                parseLine(line, prefixes);
             }
         }
+    }
+
+    private static void parseLine(String line, List<String> prefixes) {
+        String normalized = line.replace('\t', ' ');
+        int leadingSpaces = countLeadingSpaces(normalized);
+        String content = normalized.substring(leadingSpaces);
+
+        if (content.isEmpty() || content.startsWith("#")) {
+            return;
+        }
+
+        int level = Math.max(0, leadingSpaces / 2);
+
+        if (isBlockKey(content)) {
+            updatePrefixes(prefixes, content.substring(0, content.length() - 1).trim(), level);
+            return;
+        }
+
+        parseKeyValue(content, prefixes, level);
+    }
+
+    private static int countLeadingSpaces(String str) {
+        int count = 0;
+        while (count < str.length() && str.charAt(count) == ' ') {
+            count++;
+        }
+        return count;
+    }
+
+    private static boolean isBlockKey(String content) {
+        return content.endsWith(":") && content.indexOf(':') == content.length() - 1;
+    }
+
+    private static void updatePrefixes(List<String> prefixes, String key, int level) {
+        while (prefixes.size() <= level) {
+            prefixes.add(null);
+        }
+        prefixes.set(level, key);
+        for (int i = level + 1; i < prefixes.size(); i++) {
+            prefixes.set(i, null);
+        }
+    }
+
+    private static void parseKeyValue(String content, List<String> prefixes, int level) {
+        int colonIndex = content.indexOf(':');
+        if (colonIndex < 0) {
+            return;
+        }
+
+        String key = content.substring(0, colonIndex).trim();
+        if (key.isEmpty()) {
+            return;
+        }
+
+        String value = stripQuotes(content.substring(colonIndex + 1).trim());
+        String fullKey = buildFullKey(prefixes, level, key);
+        props.put(fullKey, value);
+    }
+
+    private static String stripQuotes(String value) {
+        if ((value.startsWith("\"") && value.endsWith("\"")) || (value.startsWith("'") && value.endsWith("'"))) {
+            return value.substring(1, value.length() - 1);
+        }
+        return value;
+    }
+
+    private static String buildFullKey(List<String> prefixes, int level, String key) {
+        StringBuilder full = new StringBuilder();
+        for (int i = 0; i < level; i++) {
+            String prefix = i < prefixes.size() ? prefixes.get(i) : null;
+            if (prefix != null && !prefix.isEmpty()) {
+                if (!full.isEmpty()) {
+                    full.append('.');
+                }
+                full.append(prefix);
+            }
+        }
+        if (!full.isEmpty()) {
+            full.append('.');
+        }
+        full.append(key);
+        return full.toString();
     }
 
     public static String get(String key, String defaultValue) {
@@ -87,29 +130,27 @@ public final class GameProperties {
         return v != null ? v : defaultValue;
     }
 
-    public static int getInt(String key, int defaultValue) {
+    private static <T> T parseOrDefault(String key, T defaultValue, Function<String, T> parser) {
         String v = get(key, null);
-        if (v == null) return defaultValue;
-        try {
-            return Integer.parseInt(v.trim());
-        } catch (NumberFormatException e) {
+        if (v == null) {
             return defaultValue;
         }
+        try {
+            return parser.apply(v.trim());
+        } catch (Exception _) {
+            return defaultValue;
+        }
+    }
+
+    public static int getInt(String key, int defaultValue) {
+        return parseOrDefault(key, defaultValue, Integer::parseInt);
     }
 
     public static float getFloat(String key, float defaultValue) {
-        String v = get(key, null);
-        if (v == null) return defaultValue;
-        try {
-            return Float.parseFloat(v.trim());
-        } catch (NumberFormatException e) {
-            return defaultValue;
-        }
+        return parseOrDefault(key, defaultValue, Float::parseFloat);
     }
 
     public static boolean getBoolean(String key, boolean defaultValue) {
-        String v = get(key, null);
-        if (v == null) return defaultValue;
-        return Boolean.parseBoolean(v.trim());
+        return parseOrDefault(key, defaultValue, Boolean::parseBoolean);
     }
 }
