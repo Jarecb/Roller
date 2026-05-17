@@ -4,6 +4,7 @@ import com.jarec.roller.game.GameProperties;
 import com.jarec.roller.game.objects.Ball;
 import com.jme3.asset.AssetManager;
 import com.jme3.bullet.BulletAppState;
+import com.jme3.bullet.collision.shapes.BoxCollisionShape;
 import com.jme3.bullet.collision.shapes.SphereCollisionShape;
 import com.jme3.bullet.control.RigidBodyControl;
 import com.jme3.light.AmbientLight;
@@ -17,6 +18,7 @@ import com.jme3.renderer.queue.RenderQueue;
 import com.jme3.scene.Geometry;
 import com.jme3.scene.Node;
 import com.jme3.scene.Spatial;
+import com.jme3.scene.shape.Box;
 import com.jme3.texture.Texture;
 import com.jme3.util.SkyFactory;
 import org.json.JSONArray;
@@ -155,12 +157,45 @@ class Level {
                 SphereCollisionShape ballShape = new SphereCollisionShape(s.size);
                 // Standard dynamic entity mass calculation (e.g., 1.0f base mass)
                 RigidBodyControl ballPhys = new RigidBodyControl(ballShape, 1.0f);
+
+                // Configure physical properties for bounce and roll
+                ballPhys.setRestitution(0.7f);
+                ballPhys.setFriction(0.4f);
+
                 outlinedBall.addControl(ballPhys);
                 physicsState.getPhysicsSpace().add(ballPhys);
             }
 
             rootNode.attachChild(outlinedBall);
             LOG.trace("Instantiated physics-enabled ball element '{}' at position [{}, {}, {}]", ballName, s.x, s.y, s.z);
+
+            // START TEMPORARY TESTING CODE
+            if (physicsState != null) {
+                // Instantiate a small cube directly below the ball spec point
+                Box testingBoxMesh = new Box(1.5f, 0.2f, 1.5f);
+                Geometry testingCubeGeom = new Geometry(ballName + "_TestPlatform", testingBoxMesh);
+
+                Material testMat = new Material(assetManager, "Common/MatDefs/Misc/Unshaded.j3md");
+                testMat.setColor("Color", ColorRGBA.Gray);
+                testingCubeGeom.setMaterial(testMat);
+
+                // Positioned a short distance under the ball's base
+                testingCubeGeom.setLocalTranslation(s.x, s.y - (s.size + 5.0f), s.z);
+
+                // Pass precise shape parameters to construction map
+                BoxCollisionShape boxShape = new BoxCollisionShape(new Vector3f(1.5f, 0.2f, 1.5f));
+                RigidBodyControl testingCubePhys = new RigidBodyControl(boxShape, 0.0f);
+
+                // Configure physical properties to reflect dynamic responses
+                testingCubePhys.setRestitution(0.7f);
+                testingCubePhys.setFriction(0.4f);
+
+                testingCubeGeom.addControl(testingCubePhys);
+
+                physicsState.getPhysicsSpace().add(testingCubePhys);
+                rootNode.attachChild(testingCubeGeom);
+            }
+            // END TEMPORARY TESTING CODE
         }
 
         LOG.info("Configured {} cartoon-outlined physics balls.", specs.size());
@@ -207,11 +242,41 @@ class Level {
             // Re-use standard scaling parameters matching default Ball initialization
             SphereCollisionShape fallbackShape = new SphereCollisionShape(1.0f);
             RigidBodyControl fallbackPhys = new RigidBodyControl(fallbackShape, 1.0f);
+
+            // Apply bounce physics configuration here as well
+            fallbackPhys.setRestitution(0.7f);
+            fallbackPhys.setFriction(0.4f);
+
             outlinedFallback.addControl(fallbackPhys);
             physicsState.getPhysicsSpace().add(fallbackPhys);
         }
 
         rootNode.attachChild(outlinedFallback);
+
+        // START TEMPORARY TESTING CODE
+        if (physicsState != null) {
+            Box fallbackBoxMesh = new Box(1.5f, 0.2f, 1.5f);
+            Geometry fallbackCubeGeom = new Geometry("Fallback_TestPlatform", fallbackBoxMesh);
+
+            Material testMat = new Material(assetManager, "Common/MatDefs/Misc/Unshaded.j3md");
+            testMat.setColor("Color", ColorRGBA.Gray);
+            fallbackCubeGeom.setMaterial(testMat);
+
+            // Positioned right under the fallback ball coordinates (0, 5, 0)
+            fallbackCubeGeom.setLocalTranslation(0f, 5.0f, 0f);
+
+            BoxCollisionShape fallbackBoxShape = new BoxCollisionShape(new Vector3f(1.5f, 0.2f, 1.5f));
+            RigidBodyControl fallbackCubePhys = new RigidBodyControl(fallbackBoxShape, 0.0f);
+
+            fallbackCubePhys.setRestitution(0.7f);
+            fallbackCubePhys.setFriction(0.4f);
+
+            fallbackCubeGeom.addControl(fallbackCubePhys);
+
+            physicsState.getPhysicsSpace().add(fallbackCubePhys);
+            rootNode.attachChild(fallbackCubeGeom);
+        }
+        // END TEMPORARY TESTING CODE
     }
 
     /**
