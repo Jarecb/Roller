@@ -5,6 +5,7 @@ import com.jme3.asset.AssetManager;
 import com.jme3.light.AmbientLight;
 import com.jme3.light.DirectionalLight;
 import com.jme3.material.Material;
+import com.jme3.material.RenderState.FaceCullMode;
 import com.jme3.math.ColorRGBA;
 import com.jme3.math.Vector3f;
 import com.jme3.scene.Geometry;
@@ -96,21 +97,52 @@ class Level {
                                 geom.setMaterial(mat);
                             }
 
-                            rootNode.attachChild(geom);
+                            // Wrap geometry inside the cartoon outline node assembly
+                            Spatial outlinedBall = applyInvertedHullOutline(geom, assetManager, 0.04f);
+                            rootNode.attachChild(outlinedBall);
                         }
-                        LOG.info("Loaded level " + level + " with " + specs.size() + " balls and light assets applied.");
+                        LOG.info("Loaded level " + level + " with " + specs.size() + " cartoon-outlined balls and light assets applied.");
                         return; // done successfully
                     }
                 }
             }
         } catch (Exception e) {
-            LOG.info("Failed to load level data: ()", e.getMessage());
+            LOG.info("Failed to load level data: " + e.getMessage());
             LOG.error("Failed to load level data", e);
         }
 
         // Fallback: single default ball
         LOG.info("Using default level with one ball");
         Geometry ball = new Ball(assetManager).getGeom();
-        rootNode.attachChild(ball);
+        Spatial outlinedFallback = applyInvertedHullOutline(ball, assetManager, 0.04f);
+        rootNode.attachChild(outlinedFallback);
+    }
+
+    /**
+     * Generates a duplicate back-facing mesh layer to serve as a high-performance, hardware-agnostic outline.
+     */
+    private Spatial applyInvertedHullOutline(Geometry originalGeo, AssetManager assetManager, float outlineThickness) {
+        Node container = new Node(originalGeo.getName() + "_ToonGroup");
+
+        // Retain original positions onto the parent pivot node container
+        container.setLocalTranslation(originalGeo.getLocalTranslation().clone());
+        originalGeo.setLocalTranslation(Vector3f.ZERO);
+        container.attachChild(originalGeo);
+
+        // Make an independent geometry copy for the background outline frame
+        Geometry outlineGeo = originalGeo.clone(false);
+        outlineGeo.setName(originalGeo.getName() + "_Outline");
+        outlineGeo.setLocalScale(1.0f + outlineThickness);
+
+        // Create an unshaded flat color material
+        Material outlineMat = new Material(assetManager, "Common/MatDefs/Misc/Unshaded.j3md");
+        outlineMat.setColor("Color", ColorRGBA.Black);
+
+        // Invert culling face structure so only external borders bleed outward
+        outlineMat.getAdditionalRenderState().setFaceCullMode(FaceCullMode.Front);
+        outlineGeo.setMaterial(outlineMat);
+
+        container.attachChild(outlineGeo);
+        return container;
     }
 }
