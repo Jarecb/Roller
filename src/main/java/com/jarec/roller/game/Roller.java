@@ -39,7 +39,7 @@ public class Roller extends SimpleApplication {
             settings.setVSync(true);
 
             if (testMode) {
-                LOG.info("App Setting:\n" + settings);
+                LOG.info("App Setting:\n{}", settings);
             }
 
             app.setSettings(settings);
@@ -47,7 +47,6 @@ public class Roller extends SimpleApplication {
             app.start();
         } catch (Exception e) {
             LOG.error("Critical failure during native engine startup sequence", e);
-            throw e;
         }
     }
 
