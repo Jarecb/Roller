@@ -6,5 +6,8 @@ geometry:
     size: 1.0
 gui:
     fontSize: 28
+    resolutionX: 1280
+    resolutionY: 720
+    fullscreen: false
 test:
-  value: true
+  value: false

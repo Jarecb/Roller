@@ -96,6 +96,12 @@
             <version>${jme.version}</version>
         </dependency>
 
+        <dependency>
+            <groupId>org.jmonkeyengine</groupId>
+            <artifactId>jme3-awt-dialogs</artifactId>
+            <version>3.6.1-stable</version>
+        </dependency>
+
         <!-- SLF4J API and simple binding -->
         <dependency>
             <groupId>org.slf4j</groupId>

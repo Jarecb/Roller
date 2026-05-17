@@ -2,6 +2,7 @@ package com.jarec.roller.game;
 
 import com.jme3.app.SimpleApplication;
 import com.jme3.app.state.AppState;
+import com.jme3.system.AppSettings;
 import com.jarec.roller.game.app.App;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -16,10 +17,28 @@ public class Roller extends SimpleApplication {
 
     private static final Logger LOG = LoggerFactory.getLogger(Roller.class);
 
-    static void main(){
+    static void main() {
         LOG.info("Bootstrapping Roller application instance...");
         try {
             Roller app = new Roller();
+
+            var testMode = GameProperties.getBoolean("test.value", false);
+
+            // Configure application settings to bypass the native settings dialogue window
+            AppSettings settings = new AppSettings(true);
+            settings.setTitle("Roller");
+
+            // Set as false to skip the JmeDialogsFactory popup window entirely
+            app.setShowSettings(testMode);
+            app.setDisplayStatView(testMode);
+            app.setDisplayFps(testMode);
+
+            // Define fallback defaults since the dialogue is skipped
+            settings.setResolution(GameProperties.getInt("resolutionX", 1280), GameProperties.getInt("resolutionY", 720));
+            settings.setFullscreen(GameProperties.getBoolean("fullscreen", false));
+            settings.setVSync(true);
+
+            app.setSettings(settings);
             app.start();
         } catch (Exception e) {
             LOG.error("Critical failure during native engine startup sequence", e);
