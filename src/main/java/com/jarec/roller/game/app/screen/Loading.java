@@ -16,6 +16,7 @@ import com.jme3.input.event.TouchEvent;
 import com.jme3.math.ColorRGBA;
 
 public class Loading {
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger(Loading.class);
     private final SimpleApplication app;
     private final AssetManager assetManager;
     private final Node guiNode;
@@ -54,7 +55,7 @@ public class Loading {
                 remove();
                 if (onNewGame != null) onNewGame.run();
             } else if (isInside(loadGameText, lastMouseX, lastMouseY)) {
-                System.out.println("Load Game clicked (not implemented)");
+                LOG.info("Load Game clicked (not implemented)");
             } else if (isInside(settingsText, lastMouseX, lastMouseY)) {
                 // open settings screen: remove loading UI so settings doesn't overlay
                 remove();

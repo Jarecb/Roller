@@ -14,6 +14,7 @@ import com.jme3.texture.Texture;
 import com.jme3.util.SkyFactory;
 
 class Level {
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger(Level.class);
     private final AssetManager assetManager;
     private final Node rootNode;
 
@@ -101,18 +102,18 @@ class Level {
 
                             rootNode.attachChild(geom);
                         }
-                        System.out.println("Loaded level " + level + " with " + specs.size() + " balls and light assets applied.");
+                        LOG.info("Loaded level " + level + " with " + specs.size() + " balls and light assets applied.");
                         return; // done successfully
                     }
                 }
             }
         } catch (Exception e) {
-            System.out.println("Failed to load level data: " + e.getMessage());
-            e.printStackTrace();
+            LOG.info("Failed to load level data: " + e.getMessage());
+            LOG.error("Failed to load level data", e);
         }
 
         // Fallback: single default ball
-        System.out.println("Using default level with one ball");
+        LOG.info("Using default level with one ball");
         Geometry ball = new Ball(assetManager).getGeom();
         rootNode.attachChild(ball);
     }

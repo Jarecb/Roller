@@ -15,8 +15,10 @@ import com.jme3.input.event.JoyAxisEvent;
 import com.jme3.input.event.JoyButtonEvent;
 import com.jme3.input.event.TouchEvent;
 import com.jarec.roller.game.SettingsStore;
+import com.jme3.system.AppSettings;
 
 public class Settings {
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger(Settings.class);
     private final SimpleApplication app;
     private final AssetManager assetManager;
     private final Node guiNode;
@@ -96,7 +98,6 @@ public class Settings {
 
         fullscreenText = createText("Fullscreen: " + (fullscreen ? "ON" : "OFF"), 28, screenW / 2f - 120, screenH / 2f + 40);
         guiNode.attachChild(fullscreenText);
-        // game.yml contains nested key 'test.value', map accordingly
         if (GameProperties.getBoolean("test.value", false)) {
             levelText = createText("Start Level: " + startLevel, 28, screenW / 2f - 120, screenH / 2f);
             guiNode.attachChild(levelText);
@@ -146,17 +147,18 @@ public class Settings {
     }
 
     private void applyFullscreenChange(boolean fs) {
+        AppSettings as = null;
         try {
             // Try to get current AppSettings via context.getSettings() using reflection (safe across contexts)
-            com.jme3.system.AppSettings as = null;
+
             try {
                 Object ctx = app.getContext();
                 if (ctx != null) {
                     try {
                         java.lang.reflect.Method m = ctx.getClass().getMethod("getSettings");
                         Object maybe = m.invoke(ctx);
-                        if (maybe instanceof com.jme3.system.AppSettings) {
-                            as = (com.jme3.system.AppSettings) maybe;
+                        if (maybe instanceof AppSettings) {
+                            as = (AppSettings) maybe;
                         }
                     } catch (NoSuchMethodException nsme) {
                         // ignore
@@ -165,7 +167,7 @@ public class Settings {
             } catch (Throwable ignore) {}
 
             if (as == null) {
-                as = new com.jme3.system.AppSettings(true);
+                as = new AppSettings(true);
             }
 
             as.setFullscreen(fs);
@@ -176,10 +178,10 @@ public class Settings {
                 app.restart();
             } catch (Throwable t) {
                 // If restart not supported, fall back to stop/start via System exit request
-                System.out.println("Fullscreen change saved. Restart the application to apply display mode.");
+                LOG.info("Fullscreen change saved. Restart the application to apply display mode.");
             }
         } catch (Throwable t) {
-            System.out.println("Unable to apply fullscreen change at runtime. Please restart the game. Error: " + t.getMessage());
+            LOG.warn("Unable to apply fullscreen change at runtime. Please restart the game. Error: {}", t.getMessage());
         }
     }
 }
