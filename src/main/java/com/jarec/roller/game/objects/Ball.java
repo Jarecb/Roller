@@ -14,7 +14,7 @@ public class Ball {
 
     public Ball(AssetManager assetManager) {
         this.assetManager = assetManager;
-        this.ballSize = GameProperties.getFloat("ball.size", 1f);
+        this.ballSize = GameProperties.getFloat("geometry.ball.size", 1f);
     }
 
     public Ball(AssetManager assetManager, float ballSize) {

@@ -1,5 +1,8 @@
 # Game settings
-ball:
-  size: 1.0
+render:
+  lineThickness: 0.06
+geometry:
+  ball:
+    size: 1.0
 test:
   value: true
