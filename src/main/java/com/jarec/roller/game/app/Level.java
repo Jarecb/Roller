@@ -15,12 +15,8 @@ import com.jme3.util.SkyFactory;
 
 class Level {
     private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger(Level.class);
-    private final AssetManager assetManager;
-    private final Node rootNode;
 
     public Level(int level, AssetManager assetManager, Node rootNode) {
-        this.assetManager = assetManager;
-        this.rootNode = rootNode;
 
         // Try to read levels.json from resources and construct elements defined for this level
         try {
@@ -108,7 +104,7 @@ class Level {
                 }
             }
         } catch (Exception e) {
-            LOG.info("Failed to load level data: " + e.getMessage());
+            LOG.info("Failed to load level data: ()", e.getMessage());
             LOG.error("Failed to load level data", e);
         }
 

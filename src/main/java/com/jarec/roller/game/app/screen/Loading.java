@@ -26,7 +26,6 @@ public class Loading {
     private BitmapFont font;
     private BitmapText newGameText, loadGameText, settingsText;
 
-    private int screenW, screenH;
     private float lastMouseX, lastMouseY;
 
     private final Runnable onNewGame;
@@ -59,7 +58,7 @@ public class Loading {
             } else if (isInside(settingsText, lastMouseX, lastMouseY)) {
                 // open settings screen: remove loading UI so settings doesn't overlay
                 remove();
-                new com.jarec.roller.game.app.screen.Settings(app, () -> Loading.this.show());
+                new com.jarec.roller.game.app.screen.Settings(app, Loading.this::show);
             }
         }
     };
@@ -73,8 +72,8 @@ public class Loading {
     }
 
     private void show() {
-        screenW = app.getCamera().getWidth();
-        screenH = app.getCamera().getHeight();
+        int screenW = app.getCamera().getWidth();
+        int screenH = app.getCamera().getHeight();
 
         try { app.getInputManager().setCursorVisible(true); } catch (Exception ignored) {}
         try { app.getFlyByCamera().setEnabled(false); } catch (Exception ignored) {}

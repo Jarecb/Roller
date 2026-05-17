@@ -10,6 +10,8 @@ import java.util.regex.Pattern;
 
 class LevelData {
 
+    private LevelData(){}
+
     public static String readResource(String name) {
         try (InputStream in = LevelData.class.getClassLoader().getResourceAsStream(name)) {
             if (in == null) return null;
