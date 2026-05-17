@@ -26,6 +26,6 @@ public class Roller extends SimpleApplication {
 
     @Override
     public void simpleInitApp() {
-        new App(assetManager, rootNode);
+        new App(this);
     }
 }

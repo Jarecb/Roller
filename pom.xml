@@ -13,6 +13,8 @@
         <maven.compiler.target>25</maven.compiler.target>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <jme.version>3.6.1-stable</jme.version>
+        <javafx.version>20</javafx.version> <!-- or 17, 19, etc. — match your needs -->
+        <javafx.platform>win</javafx.platform> <!-- use win, linux, mac or mac-aarch64 -->
     </properties>
 
     <dependencies>
@@ -91,6 +93,21 @@
             <groupId>org.jmonkeyengine</groupId>
             <artifactId>jme3-android-native</artifactId>
             <version>${jme.version}</version>
+        </dependency>
+
+        <dependency>
+            <groupId>org.openjfx</groupId>
+            <artifactId>javafx-controls</artifactId>
+            <version>${javafx.version}</version>
+            <classifier>${javafx.platform}</classifier>
+        </dependency>
+
+        <!-- Add other modules you need, for example FXML -->
+        <dependency>
+            <groupId>org.openjfx</groupId>
+            <artifactId>javafx-fxml</artifactId>
+            <version>${javafx.version}</version>
+            <classifier>${javafx.platform}</classifier>
         </dependency>
     </dependencies>
 

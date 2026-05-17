@@ -1,0 +1,143 @@
+package com.jarec.roller.game.app.screen;
+
+import com.jme3.app.SimpleApplication;
+import com.jme3.asset.AssetManager;
+import com.jme3.scene.Node;
+import com.jme3.ui.Picture;
+import com.jme3.font.BitmapText;
+import com.jme3.font.BitmapFont;
+import com.jme3.input.RawInputListener;
+import com.jme3.input.event.MouseButtonEvent;
+import com.jme3.input.event.MouseMotionEvent;
+import com.jme3.input.event.KeyInputEvent;
+import com.jme3.input.event.JoyAxisEvent;
+import com.jme3.input.event.JoyButtonEvent;
+import com.jme3.input.event.TouchEvent;
+import com.jme3.math.ColorRGBA;
+
+public class Loading {
+    private final SimpleApplication app;
+    private final AssetManager assetManager;
+    private final Node guiNode;
+
+    private Picture background;
+    private Picture logo;
+    private BitmapFont font;
+    private BitmapText newGameText, loadGameText, settingsText;
+
+    private int screenW, screenH;
+    private float lastMouseX, lastMouseY;
+
+    private final Runnable onNewGame;
+
+    private final RawInputListener mouseListener = new RawInputListener() {
+        @Override public void beginInput() {}
+        @Override public void endInput() {}
+        @Override public void onKeyEvent(KeyInputEvent evt) {}
+        @Override public void onJoyAxisEvent(JoyAxisEvent evt) {}
+        @Override public void onJoyButtonEvent(JoyButtonEvent evt) {}
+        @Override public void onTouchEvent(TouchEvent evt) {}
+
+        @Override
+        public void onMouseMotionEvent(MouseMotionEvent evt) {
+            lastMouseX = evt.getX();
+            lastMouseY = evt.getY();
+        }
+
+        @Override
+        public void onMouseButtonEvent(MouseButtonEvent evt) {
+            if (!evt.isPressed()) return;
+            if (evt.getButtonIndex() != 0) return; // left click
+
+            if (isInside(newGameText, lastMouseX, lastMouseY)) {
+                // remove UI then notify
+                remove();
+                if (onNewGame != null) onNewGame.run();
+            } else if (isInside(loadGameText, lastMouseX, lastMouseY)) {
+                System.out.println("Load Game clicked (not implemented)");
+            } else if (isInside(settingsText, lastMouseX, lastMouseY)) {
+                System.out.println("Settings clicked (not implemented)");
+            }
+        }
+    };
+
+    public Loading(SimpleApplication app, Runnable onNewGame) {
+        this.app = app;
+        this.assetManager = app.getAssetManager();
+        this.guiNode = app.getGuiNode();
+        this.onNewGame = onNewGame;
+        show();
+    }
+
+    private void show() {
+        screenW = app.getCamera().getWidth();
+        screenH = app.getCamera().getHeight();
+
+        try { app.getInputManager().setCursorVisible(true); } catch (Exception ignored) {}
+        try { app.getFlyByCamera().setEnabled(false); } catch (Exception ignored) {}
+
+        try {
+            background = new Picture("LoadingBackground");
+            background.setImage(assetManager, "Textures/loading_bg.png", true);
+            background.setWidth(screenW);
+            background.setHeight(screenH);
+            background.setPosition(0, 0);
+            guiNode.attachChild(background);
+        } catch (Exception ignored) {}
+
+        try {
+            logo = new Picture("Logo");
+            logo.setImage(assetManager, "Textures/logo.png", true);
+            int lw = 400, lh = 200;
+            logo.setWidth(lw);
+            logo.setHeight(lh);
+            logo.setPosition((screenW - lw) / 2f, screenH - lh - 20);
+            guiNode.attachChild(logo);
+        } catch (Exception ignored) {}
+
+        try {
+            font = assetManager.loadFont("Interface/Fonts/Default.fnt");
+        } catch (Exception ignored) {}
+
+        newGameText = createButtonText("New Game", 36, screenW / 2f - 80, screenH / 2f + 20);
+        loadGameText = createButtonText("Load Game", 28, screenW / 2f - 80, screenH / 2f - 30);
+        settingsText = createButtonText("Settings", 28, screenW / 2f - 80, screenH / 2f - 70);
+
+        guiNode.attachChild(newGameText);
+        guiNode.attachChild(loadGameText);
+        guiNode.attachChild(settingsText);
+
+        app.getInputManager().addRawInputListener(mouseListener);
+    }
+
+    private BitmapText createButtonText(String text, int size, float x, float y) {
+        BitmapText bt = new BitmapText(font, false);
+        bt.setSize(size);
+        bt.setColor(ColorRGBA.White);
+        bt.setText(text);
+        bt.setLocalTranslation(x, y, 0);
+        return bt;
+    }
+
+    private boolean isInside(BitmapText bt, float mx, float my) {
+        if (bt == null) return false;
+        float x = bt.getLocalTranslation().x;
+        float y = bt.getLocalTranslation().y;
+        float w = bt.getLineWidth();
+        float h = bt.getLineHeight();
+        return mx >= x && mx <= x + w && my >= y - h && my <= y;
+    }
+
+    public void remove() {
+        try {
+            if (background != null) guiNode.detachChild(background);
+            if (logo != null) guiNode.detachChild(logo);
+            if (newGameText != null) guiNode.detachChild(newGameText);
+            if (loadGameText != null) guiNode.detachChild(loadGameText);
+            if (settingsText != null) guiNode.detachChild(settingsText);
+            app.getInputManager().removeRawInputListener(mouseListener);
+            try { app.getInputManager().setCursorVisible(false); } catch (Exception ignored) {}
+            try { app.getFlyByCamera().setEnabled(true); } catch (Exception ignored) {}
+        } catch (Exception ignored) {}
+    }
+}
