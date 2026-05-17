@@ -14,25 +14,30 @@ import com.jme3.scene.Node;
 import com.jme3.scene.Spatial;
 import com.jme3.texture.Texture;
 import com.jme3.util.SkyFactory;
+import org.json.JSONArray;
+import org.json.JSONObject;
 
 class Level {
     private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger(Level.class);
 
     public Level(int level, AssetManager assetManager, Node rootNode) {
         try {
-            String json = LevelData.readResource("levels.json");
-            if (json == null) {
+            String jsonStr = LevelData.readResource("levels.json");
+            if (jsonStr == null) {
                 loadFallbackLevel(assetManager, rootNode);
                 return;
             }
 
-            String levelObj = LevelData.findLevelObject(json, level);
-            if (levelObj == null) {
+            String levelJsonStr = LevelData.findLevelObject(jsonStr, level);
+            if (levelJsonStr == null) {
                 loadFallbackLevel(assetManager, rootNode);
                 return;
             }
 
-            // Extract logic into clean, single-responsibility steps
+            // Parse the specific level target into a single JSONObject
+            JSONObject levelObj = new JSONObject(levelJsonStr);
+
+            // Extract logic into clean, single-responsibility steps using structural JSON
             setupSkybox(levelObj, assetManager, rootNode);
             setupLights(levelObj, rootNode);
             boolean ballsLoaded = setupBalls(levelObj, assetManager, rootNode);
@@ -51,16 +56,16 @@ class Level {
         loadFallbackLevel(assetManager, rootNode);
     }
 
-    private void setupSkybox(String levelObj, AssetManager assetManager, Node rootNode) {
-        String skyboxObj = LevelData.findFieldObject(levelObj, "skybox");
+    private void setupSkybox(JSONObject levelObj, AssetManager assetManager, Node rootNode) {
+        JSONObject skyboxObj = levelObj.optJSONObject("skybox");
         if (skyboxObj == null) return;
 
-        String right = LevelData.findStringField(skyboxObj, "right");
-        String left = LevelData.findStringField(skyboxObj, "left");
-        String back = LevelData.findStringField(skyboxObj, "back");
-        String front = LevelData.findStringField(skyboxObj, "front");
-        String top = LevelData.findStringField(skyboxObj, "top");
-        String bottom = LevelData.findStringField(skyboxObj, "bottom");
+        String right = skyboxObj.optString("right", null);
+        String left = skyboxObj.optString("left", null);
+        String back = skyboxObj.optString("back", null);
+        String front = skyboxObj.optString("front", null);
+        String top = skyboxObj.optString("top", null);
+        String bottom = skyboxObj.optString("bottom", null);
 
         if (right == null || left == null || back == null || front == null || top == null || bottom == null) {
             return;
@@ -77,19 +82,24 @@ class Level {
         rootNode.attachChild(sky);
     }
 
-    private void setupLights(String levelObj, Node rootNode) {
-        // Handle Ambient Light
-        float[] ambientColorArr = LevelData.findFloatArrayField(levelObj, "ambient", null);
-        if (ambientColorArr != null && ambientColorArr.length >= 4) {
+    private void setupLights(JSONObject levelObj, Node rootNode) {
+        // Handle Ambient Light safely using JSON Arrays
+        JSONArray ambientColorArr = levelObj.optJSONArray("ambient");
+        if (ambientColorArr != null && ambientColorArr.length() >= 4) {
             AmbientLight al = new AmbientLight();
-            al.setColor(new ColorRGBA(ambientColorArr[0], ambientColorArr[1], ambientColorArr[2], ambientColorArr[3]));
+            al.setColor(new ColorRGBA(
+                    ambientColorArr.getFloat(0),
+                    ambientColorArr.getFloat(1),
+                    ambientColorArr.getFloat(2),
+                    ambientColorArr.getFloat(3)
+            ));
             rootNode.addLight(al);
         }
 
-        // Handle Directional Lights Array
-        String dirLightsArray = LevelData.findFieldArray(levelObj, "directionalLights");
+        // Handle Directional Lights Array using our updated LevelData parser
+        JSONArray dirLightsArray = levelObj.optJSONArray("directionalLights");
         if (dirLightsArray != null) {
-            java.util.List<LevelData.LightSpec> lightSpecs = LevelData.parseDirectionalLights(dirLightsArray);
+            java.util.List<LevelData.LightSpec> lightSpecs = LevelData.parseDirectionalLights(dirLightsArray.toString());
             for (LevelData.LightSpec ls : lightSpecs) {
                 DirectionalLight dl = new DirectionalLight();
                 dl.setDirection(new Vector3f(ls.direction[0], ls.direction[1], ls.direction[2]).normalizeLocal());
@@ -99,13 +109,13 @@ class Level {
         }
     }
 
-    private boolean setupBalls(String levelObj, AssetManager assetManager, Node rootNode) {
-        String ballsArray = LevelData.findFieldArray(levelObj, "balls");
+    private boolean setupBalls(JSONObject levelObj, AssetManager assetManager, Node rootNode) {
+        JSONArray ballsArray = levelObj.optJSONArray("balls");
         if (ballsArray == null) {
             return false;
         }
 
-        java.util.List<LevelData.BallSpec> specs = LevelData.parseBalls(ballsArray);
+        java.util.List<LevelData.BallSpec> specs = LevelData.parseBalls(ballsArray.toString());
         for (LevelData.BallSpec s : specs) {
             Geometry geom = new Ball(assetManager, s.size).getGeom();
             geom.setLocalTranslation(s.x, s.y, s.z);

@@ -1,203 +1,161 @@
 package com.jarec.roller.game.app;
 
-import java.io.BufferedReader;
+import org.json.JSONArray;
+import org.json.JSONObject;
+
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
+import java.util.ArrayList;
+import java.util.List;
 
 class LevelData {
 
-    private LevelData(){}
+    private LevelData() {}
 
+    /**
+     * Reads a resource file from the classpath and returns its content as a String.
+     */
     public static String readResource(String name) {
         try (InputStream in = LevelData.class.getClassLoader().getResourceAsStream(name)) {
             if (in == null) return null;
-            try (BufferedReader r = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8))) {
-                StringBuilder sb = new StringBuilder();
-                String line;
-                while ((line = r.readLine()) != null) {
-                    sb.append(line).append('\n');
-                }
-                return sb.toString();
-            }
-        } catch (IOException e) {
+            return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        } catch (IOException _) {
             return null;
         }
     }
 
+    /**
+     * Finds and returns a specific level object within a top-level JSON array/object.
+     */
     public static String findLevelObject(String json, int level) {
-        Pattern p = Pattern.compile("\"level\"\\s*:\\s*" + level);
-        Matcher m = p.matcher(json);
-        if (m.find()) {
-            int pos = m.start();
-            int objStart = json.lastIndexOf('{', pos);
-            if (objStart < 0) return null;
-            int objEnd = findMatchingBracket(json, objStart, '{', '}');
-            if (objEnd > objStart) return json.substring(objStart, objEnd + 1);
-        }
-        return null;
-    }
-
-    public static String findFieldArray(String objJson, String field) {
-        Pattern p = Pattern.compile("\"" + Pattern.quote(field) + "\"\\s*:\\s*\\[", Pattern.MULTILINE);
-        Matcher m = p.matcher(objJson);
-        if (m.find()) {
-            int start = m.end() - 1; // position of '['
-            int end = findMatchingBracket(objJson, start, '[', ']');
-            if (end > start) return objJson.substring(start, end + 1);
-        }
-        return null;
-    }
-
-    public static int findMatchingBracket(String s, int start, char open, char close) {
-        int depth = 0;
-        for (int i = start; i < s.length(); i++) {
-            char c = s.charAt(i);
-            if (c == open) depth++;
-            else if (c == close) {
-                depth--;
-                if (depth == 0) return i;
-            }
-        }
-        return -1;
-    }
-
-    public static java.util.List<BallSpec> parseBalls(String ballsJson) {
-        java.util.List<BallSpec> out = new java.util.ArrayList<>();
-        int idx = 0;
-        while (idx < ballsJson.length()) {
-            int objStart = ballsJson.indexOf('{', idx);
-            if (objStart < 0) break;
-            int objEnd = findMatchingBracket(ballsJson, objStart, '{', '}');
-            if (objEnd < 0) break;
-            String obj = ballsJson.substring(objStart, objEnd + 1);
-
-            BallSpec s = new BallSpec();
-            s.id = findStringField(obj, "id");
-            s.size = findFloatField(obj, "size", 1f);
-
-            String startObj = findFieldObject(obj, "start");
-            if (startObj != null) {
-                s.x = findFloatField(startObj, "x", 0f);
-                s.y = findFloatField(startObj, "y", 0f);
-                s.z = findFloatField(startObj, "z", 0f);
-            } else {
-                s.x = findFloatField(obj, "x", 0f);
-                s.y = findFloatField(obj, "y", 0f);
-                s.z = findFloatField(obj, "z", 0f);
-            }
-
-            String matObj = findFieldObject(obj, "material");
-            if (matObj != null) {
-                s.hasMaterial = true;
-                s.useMaterialColors = findBooleanField(matObj, "UseMaterialColors", true);
-                s.ambient = findFloatArrayField(matObj, "Ambient", new float[]{0.2f,0.2f,0.2f,1.0f});
-                s.diffuse = findFloatArrayField(matObj, "Diffuse", new float[]{0.4f,0.4f,0.4f,1.0f});
-                s.specular = findFloatArrayField(matObj, "Specular", new float[]{1.0f,1.0f,1.0f,1.0f});
-                s.shininess = findFloatField(matObj, "Shininess", 64f);
-            }
-
-            out.add(s);
-            idx = objEnd + 1;
-        }
-        return out;
-    }
-
-    public static java.util.List<LightSpec> parseDirectionalLights(String lightsJson) {
-        java.util.List<LightSpec> out = new java.util.ArrayList<>();
-        int idx = 0;
-        while (idx < lightsJson.length()) {
-            int objStart = lightsJson.indexOf('{', idx);
-            if (objStart < 0) break;
-            int objEnd = findMatchingBracket(lightsJson, objStart, '{', '}');
-            if (objEnd < 0) break;
-            String obj = lightsJson.substring(objStart, objEnd + 1);
-
-            LightSpec ls = new LightSpec();
-            ls.direction = findFloatArrayField(obj, "direction", new float[]{-1f, -1f, -1f});
-            ls.color = findFloatArrayField(obj, "color", new float[]{1f, 1f, 1f, 1f});
-
-            out.add(ls);
-            idx = objEnd + 1;
-        }
-        return out;
-    }
-
-    public static String findFieldObject(String objJson, String field) {
-        Pattern p = Pattern.compile("\"" + Pattern.quote(field) + "\"\\s*:\\s*\\{", Pattern.MULTILINE);
-        Matcher m = p.matcher(objJson);
-        if (m.find()) {
-            int start = m.end() - 1;
-            int end = findMatchingBracket(objJson, start, '{', '}');
-            if (end > start) return objJson.substring(start, end + 1);
-        }
-        return null;
-    }
-
-    public static String findStringField(String json, String field) {
-        Pattern p = Pattern.compile("\"" + Pattern.quote(field) + "\"\\s*:\\s*\"(.*?)\"", Pattern.DOTALL);
-        Matcher m = p.matcher(json);
-        if (m.find()) return m.group(1);
-        return null;
-    }
-
-    public static boolean findBooleanField(String json, String field, boolean def) {
-        Pattern p = Pattern.compile("\"" + Pattern.quote(field) + "\"\\s*:\\s*(true|false)", Pattern.CASE_INSENSITIVE);
-        Matcher m = p.matcher(json);
-        if (m.find()) return Boolean.parseBoolean(m.group(1));
-        return def;
-    }
-
-    public static float[] findFloatArrayField(String json, String field, float[] def) {
-        Pattern p = Pattern.compile("\"" + Pattern.quote(field) + "\"\\s*:\\s*\\[(.*?)\\]", Pattern.DOTALL);
-        Matcher m = p.matcher(json);
-        if (m.find()) {
-            String body = m.group(1).trim();
-            if (body.isEmpty()) return new float[0];
-            String[] parts = body.split(",");
-            float[] out = new float[parts.length];
-            for (int i = 0; i < parts.length; i++) {
-                try {
-                    out[i] = Float.parseFloat(parts[i].trim());
-                } catch (NumberFormatException e) {
-                    out[i] = 0f;
+        try {
+            // Assumes the root structure contains an array of levels or is a container wrapper
+            JSONArray levels = new JSONArray(json);
+            for (int i = 0; i < levels.length(); i++) {
+                JSONObject lvlObj = levels.getJSONObject(i);
+                if (lvlObj.optInt("level", -1) == level) {
+                    return lvlObj.toString();
                 }
             }
-            return out;
-        }
-        return def;
-    }
-
-    public static float findFloatField(String json, String field, float def) {
-        Pattern p = Pattern.compile("\"" + Pattern.quote(field) + "\"\\s*:\\s*([-+]?[0-9]*\\.?[0-9]+)", Pattern.DOTALL);
-        Matcher m = p.matcher(json);
-        if (m.find()) {
+        } catch (Exception _) {
+            // Fallback strategy if root is a single object wrapper instead of a raw array
             try {
-                return Float.parseFloat(m.group(1));
-            } catch (NumberFormatException e) {
-                return def;
+                JSONObject root = new JSONObject(json);
+                if (root.optInt("level", -1) == level) {
+                    return root.toString();
+                }
+            } catch (Exception _) {
+                // Does nothing
             }
         }
-        return def;
+        return null;
+    }
+
+    /**
+     * Parses a JSON Array string into a list of BallSpec instances.
+     */
+    public static List<BallSpec> parseBalls(String ballsJson) {
+        List<BallSpec> out = new ArrayList<>();
+        if (ballsJson == null) return out;
+
+        try {
+            JSONArray array = new JSONArray(ballsJson);
+            for (int i = 0; i < array.length(); i++) {
+                out.add(BallSpec.fromJson(array.getJSONObject(i)));
+            }
+        } catch (Exception _) {
+            // Does nothing
+        }
+
+        return out;
+    }
+
+    /**
+     * Parses a JSON Array string into a list of LightSpec instances.
+     */
+    public static List<LightSpec> parseDirectionalLights(String lightsJson) {
+        List<LightSpec> out = new ArrayList<>();
+        if (lightsJson == null) return out;
+
+        try {
+            JSONArray array = new JSONArray(lightsJson);
+            for (int i = 0; i < array.length(); i++) {
+                out.add(LightSpec.fromJson(array.getJSONObject(i)));
+            }
+        } catch (Exception _) {
+            // Does nothing
+        }
+
+        return out;
+    }
+
+    // Helper utilities to parse JSON array variants into primitive float arrays safely
+    private static float[] toFloatArray(JSONArray array) {
+        if (array == null) return new float[0];
+        float[] res = new float[array.length()];
+        for (int i = 0; i < array.length(); i++) {
+            res[i] = array.optFloat(i, 0f);
+        }
+        return res;
     }
 
     static class BallSpec {
         String id;
         float size;
-        float x, y, z;
+        float x;
+        float y;
+        float z;
         boolean hasMaterial = false;
         boolean useMaterialColors = true;
         float[] ambient;
         float[] diffuse;
         float[] specular;
         float shininess = 64f;
+
+        public static BallSpec fromJson(JSONObject obj) {
+            BallSpec s = new BallSpec();
+            s.id = obj.optString("id", null);
+            s.size = obj.optFloat("size", 1f);
+
+            // Coalesce position fields from nested 'start' object, fallback to direct root fields
+            JSONObject startObj = obj.optJSONObject("start");
+            JSONObject posSource = (startObj != null) ? startObj : obj;
+            s.x = posSource.optFloat("x", 0f);
+            s.y = posSource.optFloat("y", 0f);
+            s.z = posSource.optFloat("z", 0f);
+
+            JSONObject matObj = obj.optJSONObject("material");
+            if (matObj != null) {
+                s.hasMaterial = true;
+                s.useMaterialColors = matObj.optBoolean("UseMaterialColors", true);
+                s.ambient = toFloatArray(matObj.optJSONArray("Ambient"));
+                s.diffuse = toFloatArray(matObj.optJSONArray("Diffuse"));
+                s.specular = toFloatArray(matObj.optJSONArray("Specular"));
+
+                if (s.ambient.length == 0) s.ambient = new float[]{0.2f, 0.2f, 0.2f, 1.0f};
+                if (s.diffuse.length == 0) s.diffuse = new float[]{0.4f, 0.4f, 0.4f, 1.0f};
+                if (s.specular.length == 0) s.specular = new float[]{1.0f, 1.0f, 1.0f, 1.0f};
+
+                s.shininess = matObj.optFloat("Shininess", 64f);
+            }
+            return s;
+        }
     }
 
     static class LightSpec {
         float[] direction;
         float[] color;
+
+        public static LightSpec fromJson(JSONObject obj) {
+            LightSpec ls = new LightSpec();
+            ls.direction = toFloatArray(obj.optJSONArray("direction"));
+            ls.color = toFloatArray(obj.optJSONArray("color"));
+
+            if (ls.direction.length == 0) ls.direction = new float[]{-1f, -1f, -1f};
+            if (ls.color.length == 0) ls.color = new float[]{1f, 1f, 1f, 1f};
+
+            return ls;
+        }
     }
 }
