@@ -3,6 +3,9 @@ package com.jarec.roller.game.app;
 import com.jarec.roller.game.GameProperties;
 import com.jarec.roller.game.objects.Ball;
 import com.jme3.asset.AssetManager;
+import com.jme3.bullet.BulletAppState;
+import com.jme3.bullet.collision.shapes.SphereCollisionShape;
+import com.jme3.bullet.control.RigidBodyControl;
 import com.jme3.light.AmbientLight;
 import com.jme3.light.DirectionalLight;
 import com.jme3.material.Material;
@@ -22,20 +25,20 @@ import org.json.JSONObject;
 class Level {
     private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger(Level.class);
 
-    public Level(int level, AssetManager assetManager, Node rootNode) {
+    public Level(int level, AssetManager assetManager, Node rootNode, BulletAppState physicsState) {
         LOG.info("Attempting to load level {}", level);
         try {
             String jsonStr = LevelData.readResource("levels.json");
             if (jsonStr == null) {
                 LOG.warn("Configuration file 'levels.json' not found. Reverting to fallback level.");
-                loadFallbackLevel(assetManager, rootNode);
+                loadFallbackLevel(assetManager, rootNode, physicsState);
                 return;
             }
 
             String levelJsonStr = LevelData.findLevelObject(jsonStr, level);
             if (levelJsonStr == null) {
                 LOG.warn("Level {} configuration was not found in levels.json. Reverting to fallback level.", level);
-                loadFallbackLevel(assetManager, rootNode);
+                loadFallbackLevel(assetManager, rootNode, physicsState);
                 return;
             }
 
@@ -45,7 +48,7 @@ class Level {
             // Extract logic into clean, single-responsibility steps using structural JSON
             setupSkybox(levelObj, assetManager, rootNode);
             setupLights(levelObj, rootNode);
-            boolean ballsLoaded = setupBalls(levelObj, assetManager, rootNode);
+            boolean ballsLoaded = setupBalls(levelObj, assetManager, rootNode, physicsState);
 
             if (ballsLoaded) {
                 LOG.info("Successfully loaded and initialized level {}.", level);
@@ -59,7 +62,7 @@ class Level {
         }
 
         // Fallback execution if configurations fail or balls array is missing
-        loadFallbackLevel(assetManager, rootNode);
+        loadFallbackLevel(assetManager, rootNode, physicsState);
     }
 
     private void setupSkybox(JSONObject levelObj, AssetManager assetManager, Node rootNode) {
@@ -124,7 +127,7 @@ class Level {
         }
     }
 
-    private boolean setupBalls(JSONObject levelObj, AssetManager assetManager, Node rootNode) {
+    private boolean setupBalls(JSONObject levelObj, AssetManager assetManager, Node rootNode, BulletAppState physicsState) {
         JSONArray ballsArray = levelObj.optJSONArray("balls");
         if (ballsArray == null) {
             return false;
@@ -133,6 +136,8 @@ class Level {
         java.util.List<LevelData.BallSpec> specs = LevelData.parseBalls(ballsArray.toString());
         for (LevelData.BallSpec s : specs) {
             Geometry geom = new Ball(assetManager, s.size).getGeom();
+
+            // Temporary layout mapping set via local bounds translation
             geom.setLocalTranslation(s.x, s.y, s.z);
 
             String ballName = s.id != null ? s.id : "ball";
@@ -144,11 +149,21 @@ class Level {
 
             var lineThickness = GameProperties.getFloat("render.lineThickness", 0.04f);
             Spatial outlinedBall = applyInvertedHullOutline(geom, assetManager, lineThickness);
+
+            // Attach physical properties to the structured compound toon container
+            if (physicsState != null) {
+                SphereCollisionShape ballShape = new SphereCollisionShape(s.size);
+                // Standard dynamic entity mass calculation (e.g., 1.0f base mass)
+                RigidBodyControl ballPhys = new RigidBodyControl(ballShape, 1.0f);
+                outlinedBall.addControl(ballPhys);
+                physicsState.getPhysicsSpace().add(ballPhys);
+            }
+
             rootNode.attachChild(outlinedBall);
-            LOG.trace("Instantiated ball element '{}' at position [{}, {}, {}]", ballName, s.x, s.y, s.z);
+            LOG.trace("Instantiated physics-enabled ball element '{}' at position [{}, {}, {}]", ballName, s.x, s.y, s.z);
         }
 
-        LOG.info("Configured {} cartoon-outlined balls.", specs.size());
+        LOG.info("Configured {} cartoon-outlined physics balls.", specs.size());
         return true;
     }
 
@@ -178,11 +193,24 @@ class Level {
         geom.setMaterial(mat);
     }
 
-    private void loadFallbackLevel(AssetManager assetManager, Node rootNode) {
+    private void loadFallbackLevel(AssetManager assetManager, Node rootNode, BulletAppState physicsState) {
         LOG.info("Initializing baseline default fallback level profile.");
         Geometry ball = new Ball(assetManager).getGeom();
+
+        // Use default fallback coordinate offsets
+        ball.setLocalTranslation(0f, 5f, 0f);
+
         var lineThickness = GameProperties.getFloat("render.lineThickness", 0.04f);
         Spatial outlinedFallback = applyInvertedHullOutline(ball, assetManager, lineThickness);
+
+        if (physicsState != null) {
+            // Re-use standard scaling parameters matching default Ball initialization
+            SphereCollisionShape fallbackShape = new SphereCollisionShape(1.0f);
+            RigidBodyControl fallbackPhys = new RigidBodyControl(fallbackShape, 1.0f);
+            outlinedFallback.addControl(fallbackPhys);
+            physicsState.getPhysicsSpace().add(fallbackPhys);
+        }
+
         rootNode.attachChild(outlinedFallback);
     }
 
