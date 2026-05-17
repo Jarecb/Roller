@@ -199,7 +199,6 @@ public class Settings {
     }
 
     private BitmapText createText(String text, float x, float y) {
-        // Updated to use the non-deprecated constructor
         BitmapText bt = new BitmapText(font);
         bt.setSize(FONT_SIZE);
         bt.setColor(ColorRGBA.White);

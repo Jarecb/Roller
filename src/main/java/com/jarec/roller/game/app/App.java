@@ -1,5 +1,6 @@
 package com.jarec.roller.game.app;
 
+import com.jarec.roller.game.SettingsStore;
 import com.jme3.app.SimpleApplication;
 import com.jme3.asset.AssetManager;
 import com.jme3.scene.Node;
@@ -12,7 +13,7 @@ public class App {
     public App(SimpleApplication app) {
         this.assetManager = app.getAssetManager();
         this.rootNode = app.getRootNode();
-        new Loading(app, () -> initializeGame(com.jarec.roller.game.SettingsStore.getStartLevel()));
+        new Loading(app, () -> initializeGame(SettingsStore.getStartLevel()));
     }
 
     private void initializeGame(int level) {
