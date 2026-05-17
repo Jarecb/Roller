@@ -34,11 +34,16 @@ public class Roller extends SimpleApplication {
             app.setDisplayFps(testMode);
 
             // Define fallback defaults since the dialogue is skipped
-            settings.setResolution(GameProperties.getInt("resolutionX", 1280), GameProperties.getInt("resolutionY", 720));
-            settings.setFullscreen(GameProperties.getBoolean("fullscreen", false));
+            settings.setResolution(GameProperties.getInt("gui.resolutionX", 1280), GameProperties.getInt("gui.resolutionY", 720));
+            settings.setFullscreen(GameProperties.getBoolean("gui.fullscreen", false));
             settings.setVSync(true);
 
+            if (testMode) {
+                LOG.info("App Setting:\n" + settings);
+            }
+
             app.setSettings(settings);
+
             app.start();
         } catch (Exception e) {
             LOG.error("Critical failure during native engine startup sequence", e);

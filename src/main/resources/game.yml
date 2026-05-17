@@ -10,4 +10,5 @@ gui:
     resolutionY: 720
     fullscreen: false
 test:
-  value: false
+  # Test mode flag
+  value: true
