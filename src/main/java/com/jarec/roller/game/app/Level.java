@@ -6,9 +6,11 @@ import com.jme3.asset.AssetManager;
 import com.jme3.light.AmbientLight;
 import com.jme3.light.DirectionalLight;
 import com.jme3.material.Material;
+import com.jme3.material.RenderState;
 import com.jme3.material.RenderState.FaceCullMode;
 import com.jme3.math.ColorRGBA;
 import com.jme3.math.Vector3f;
+import com.jme3.renderer.queue.RenderQueue;
 import com.jme3.scene.Geometry;
 import com.jme3.scene.Node;
 import com.jme3.scene.Spatial;
@@ -142,7 +144,14 @@ class Level {
             mat.setColor("Ambient", new ColorRGBA(s.ambient[0], s.ambient[1], s.ambient[2], s.ambient[3]));
         }
         if (s.diffuse != null && s.diffuse.length >= 4) {
-            mat.setColor("Diffuse", new ColorRGBA(s.diffuse[0], s.diffuse[1], s.diffuse[2], s.diffuse[3]));
+            ColorRGBA diffuseColor = new ColorRGBA(s.diffuse[0], s.diffuse[1], s.diffuse[2], s.diffuse[3]);
+            mat.setColor("Diffuse", diffuseColor);
+
+            // Check if the specified diffuse configuration intends any alpha transparency
+            if (diffuseColor.a < 1.0f) {
+                mat.getAdditionalRenderState().setBlendMode(RenderState.BlendMode.Alpha);
+                geom.setQueueBucket(RenderQueue.Bucket.Transparent);
+            }
         }
         if (s.specular != null && s.specular.length >= 4) {
             mat.setColor("Specular", new ColorRGBA(s.specular[0], s.specular[1], s.specular[2], s.specular[3]));
@@ -181,6 +190,13 @@ class Level {
         outlineGeo.setMaterial(outlineMat);
 
         container.attachChild(outlineGeo);
+
+        // Propagate transparent sorting order down to the container structure if the internal element uses it
+        if (originalGeo.getQueueBucket() == RenderQueue.Bucket.Transparent) {
+            container.setQueueBucket(RenderQueue.Bucket.Transparent);
+            outlineMat.getAdditionalRenderState().setBlendMode(RenderState.BlendMode.Alpha);
+        }
+
         return container;
     }
 }
