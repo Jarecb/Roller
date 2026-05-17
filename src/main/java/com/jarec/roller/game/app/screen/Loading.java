@@ -24,19 +24,34 @@ public class Loading {
     private Picture background;
     private Picture logo;
     private BitmapFont font;
-    private BitmapText newGameText, loadGameText, settingsText;
+    private BitmapText newGameText;
+    private BitmapText loadGameText;
+    private BitmapText settingsText;
 
-    private float lastMouseX, lastMouseY;
+    private float lastMouseX;
+    private float lastMouseY;
 
     private final Runnable onNewGame;
 
     private final RawInputListener mouseListener = new RawInputListener() {
-        @Override public void beginInput() {}
-        @Override public void endInput() {}
-        @Override public void onKeyEvent(KeyInputEvent evt) {}
-        @Override public void onJoyAxisEvent(JoyAxisEvent evt) {}
-        @Override public void onJoyButtonEvent(JoyButtonEvent evt) {}
-        @Override public void onTouchEvent(TouchEvent evt) {}
+        @Override public void beginInput() {
+            // Does nothing
+        }
+        @Override public void endInput() {
+            // Does nothing
+        }
+        @Override public void onKeyEvent(KeyInputEvent evt) {
+            // Does nothing
+        }
+        @Override public void onJoyAxisEvent(JoyAxisEvent evt) {
+            // Does nothing
+        }
+        @Override public void onJoyButtonEvent(JoyButtonEvent evt) {
+            // Does nothing
+        }
+        @Override public void onTouchEvent(TouchEvent evt) {
+            // Does nothing
+        }
 
         @Override
         public void onMouseMotionEvent(MouseMotionEvent evt) {
@@ -61,6 +76,15 @@ public class Loading {
                 new com.jarec.roller.game.app.screen.Settings(app, Loading.this::show);
             }
         }
+
+        private boolean isInside(BitmapText bt, float mx, float my) {
+            if (bt == null) return false;
+            float x = bt.getLocalTranslation().x;
+            float y = bt.getLocalTranslation().y;
+            float w = bt.getLineWidth();
+            float h = bt.getLineHeight();
+            return mx >= x && mx <= x + w && my >= y - h && my <= y;
+        }
     };
 
     public Loading(SimpleApplication app, Runnable onNewGame) {
@@ -75,8 +99,8 @@ public class Loading {
         int screenW = app.getCamera().getWidth();
         int screenH = app.getCamera().getHeight();
 
-        try { app.getInputManager().setCursorVisible(true); } catch (Exception ignored) {}
-        try { app.getFlyByCamera().setEnabled(false); } catch (Exception ignored) {}
+        setCursorVisible(true);
+        setFlyCamEnabled(false);
 
         try {
             background = new Picture("LoadingBackground");
@@ -85,21 +109,28 @@ public class Loading {
             background.setHeight(screenH);
             background.setPosition(0, 0);
             guiNode.attachChild(background);
-        } catch (Exception ignored) {}
+        } catch (Exception _) {
+            // Does nothing
+        }
 
         try {
             logo = new Picture("Logo");
             logo.setImage(assetManager, "Textures/logo.png", true);
-            int lw = 400, lh = 200;
+            int lw = 400;
+            int lh = 200;
             logo.setWidth(lw);
             logo.setHeight(lh);
-            logo.setPosition((screenW - lw) / 2f, screenH - lh - 20);
+            logo.setPosition((screenW - lw) / 2f, screenH - lh - 20f);
             guiNode.attachChild(logo);
-        } catch (Exception ignored) {}
+        } catch (Exception _) {
+            // Does nothing
+        }
 
         try {
             font = assetManager.loadFont("Interface/Fonts/Default.fnt");
-        } catch (Exception ignored) {}
+        } catch (Exception _) {
+            // Does nothing
+        }
 
         newGameText = createButtonText("New Game", 36, screenW / 2f - 80, screenH / 2f + 20);
         loadGameText = createButtonText("Load Game", 28, screenW / 2f - 80, screenH / 2f - 30);
@@ -113,21 +144,12 @@ public class Loading {
     }
 
     private BitmapText createButtonText(String text, int size, float x, float y) {
-        BitmapText bt = new BitmapText(font, false);
+        BitmapText bt = new BitmapText(font);
         bt.setSize(size);
         bt.setColor(ColorRGBA.White);
         bt.setText(text);
         bt.setLocalTranslation(x, y, 0);
         return bt;
-    }
-
-    private boolean isInside(BitmapText bt, float mx, float my) {
-        if (bt == null) return false;
-        float x = bt.getLocalTranslation().x;
-        float y = bt.getLocalTranslation().y;
-        float w = bt.getLineWidth();
-        float h = bt.getLineHeight();
-        return mx >= x && mx <= x + w && my >= y - h && my <= y;
     }
 
     public void remove() {
@@ -138,8 +160,27 @@ public class Loading {
             if (loadGameText != null) guiNode.detachChild(loadGameText);
             if (settingsText != null) guiNode.detachChild(settingsText);
             app.getInputManager().removeRawInputListener(mouseListener);
-            try { app.getInputManager().setCursorVisible(false); } catch (Exception ignored) {}
-            try { app.getFlyByCamera().setEnabled(true); } catch (Exception ignored) {}
-        } catch (Exception ignored) {}
+        } catch (Exception _) {
+            // Does nothing
+        }
+
+        setCursorVisible(false);
+        setFlyCamEnabled(true);
+    }
+
+    private void setCursorVisible(boolean visible) {
+        try {
+            app.getInputManager().setCursorVisible(visible);
+        } catch (Exception _) {
+            // Does nothing
+        }
+    }
+
+    private void setFlyCamEnabled(boolean enabled) {
+        try {
+            app.getFlyByCamera().setEnabled(enabled);
+        } catch (Exception _) {
+            // Does nothing
+        }
     }
 }

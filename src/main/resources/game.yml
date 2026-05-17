@@ -4,5 +4,7 @@ render:
 geometry:
   ball:
     size: 1.0
+gui:
+    fontSize: 28
 test:
   value: true
