@@ -90,10 +90,10 @@ public class Settings {
 
         private boolean isInside(BitmapText bt, float mx, float my) {
             if (bt == null) return false;
-            float x = bt.getLocalTranslation().x;
-            float y = bt.getLocalTranslation().y;
-            float w = bt.getLineWidth();
-            float h = bt.getLineHeight();
+            var x = bt.getLocalTranslation().x;
+            var y = bt.getLocalTranslation().y;
+            var w = bt.getLineWidth();
+            var h = bt.getLineHeight();
             return mx >= x && mx <= x + w && my >= y - h && my <= y;
         }
 
@@ -103,12 +103,12 @@ public class Settings {
         }
 
         private void applyFullscreenChange(boolean fs) {
-            AppSettings as = null;
+            AppSettings as = null; // Cannot use var here as it is initialized to null without an explicit type
             try {
-                Object ctx = app.getContext();
+                var ctx = app.getContext();
                 if (ctx != null) {
-                    java.lang.reflect.Method getSettingsMethod = ctx.getClass().getMethod("getSettings");
-                    Object settingsObj = getSettingsMethod.invoke(ctx);
+                    var getSettingsMethod = ctx.getClass().getMethod("getSettings");
+                    var settingsObj = getSettingsMethod.invoke(ctx);
                     if (settingsObj instanceof AppSettings settings) {
                         as = settings;
                     }
@@ -147,8 +147,8 @@ public class Settings {
     }
 
     private void show() {
-        int screenW = app.getCamera().getWidth();
-        int screenH = app.getCamera().getHeight();
+        var screenW = app.getCamera().getWidth();
+        var screenH = app.getCamera().getHeight();
 
         setCursorVisible(true);
         setFlyCamEnabled(false);
@@ -177,7 +177,7 @@ public class Settings {
     }
 
     private BitmapText createButtonText(String text, int size, float x, float y) {
-        BitmapText bt = new BitmapText(font);
+        var bt = new BitmapText(font);
         bt.setSize(size);
         bt.setColor(ColorRGBA.White);
         bt.setText(text);

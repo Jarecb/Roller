@@ -27,6 +27,7 @@ public class Loading {
     private BitmapFont font;
     private BitmapText newGameText;
     private BitmapText loadGameText;
+    private BitmapText helpText;
     private BitmapText settingsText;
 
     private static final int LARGE_FONT = GameProperties.getInt("loading.fontSizeLarge", 36);
@@ -83,10 +84,10 @@ public class Loading {
 
         private boolean isInside(BitmapText bt, float mx, float my) {
             if (bt == null) return false;
-            float x = bt.getLocalTranslation().x;
-            float y = bt.getLocalTranslation().y;
-            float w = bt.getLineWidth();
-            float h = bt.getLineHeight();
+            var x = bt.getLocalTranslation().x;
+            var y = bt.getLocalTranslation().y;
+            var w = bt.getLineWidth();
+            var h = bt.getLineHeight();
             return mx >= x && mx <= x + w && my >= y - h && my <= y;
         }
     };
@@ -100,8 +101,8 @@ public class Loading {
     }
 
     private void show() {
-        int screenW = app.getCamera().getWidth();
-        int screenH = app.getCamera().getHeight();
+        var screenW = app.getCamera().getWidth();
+        var screenH = app.getCamera().getHeight();
 
         setCursorVisible(true);
         setFlyCamEnabled(false);
@@ -122,8 +123,8 @@ public class Loading {
         try {
             logo = new Picture("Logo");
             logo.setImage(assetManager, "Textures/logo.png", true);
-            int lw = 400;
-            int lh = 200;
+            var lw = 400;
+            var lh = 200;
             logo.setWidth(lw);
             logo.setHeight(lh);
             logo.setPosition((screenW - lw) / 2f, screenH - lh - 20f);
@@ -140,17 +141,19 @@ public class Loading {
 
         newGameText = createButtonText("New Game", LARGE_FONT, screenW / 2f - 80, screenH / 2f + 20);
         loadGameText = createButtonText("Load Game", MEDIUM_FONT, screenW / 2f - 80, screenH / 2f - 30);
-        settingsText = createButtonText("Settings", MEDIUM_FONT, screenW / 2f - 80, screenH / 2f - 70);
+        helpText = createButtonText("Help", MEDIUM_FONT, screenW / 2f - 80, screenH / 2f - 70);
+        settingsText = createButtonText("Settings", MEDIUM_FONT, screenW / 2f - 80, screenH / 2f - 110);
 
         guiNode.attachChild(newGameText);
         guiNode.attachChild(loadGameText);
+        guiNode.attachChild(helpText);
         guiNode.attachChild(settingsText);
 
         app.getInputManager().addRawInputListener(mouseListener);
     }
 
     private BitmapText createButtonText(String text, int size, float x, float y) {
-        BitmapText bt = new BitmapText(font);
+        var bt = new BitmapText(font);
         bt.setSize(size);
         bt.setColor(ColorRGBA.White);
         bt.setText(text);
@@ -164,6 +167,7 @@ public class Loading {
             if (logo != null) guiNode.detachChild(logo);
             if (newGameText != null) guiNode.detachChild(newGameText);
             if (loadGameText != null) guiNode.detachChild(loadGameText);
+            if (helpText != null) guiNode.detachChild(helpText);
             if (settingsText != null) guiNode.detachChild(settingsText);
             app.getInputManager().removeRawInputListener(mouseListener);
         } catch (Exception _) {
