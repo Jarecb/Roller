@@ -16,6 +16,7 @@ import com.jme3.input.event.TouchEvent;
 import com.jme3.math.ColorRGBA;
 import com.jme3.scene.Node;
 import com.jme3.system.AppSettings;
+import com.jme3.ui.Picture;
 
 public class Settings {
     private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger(Settings.class);
@@ -24,6 +25,7 @@ public class Settings {
     private final Node guiNode;
     private final Runnable onClose;
 
+    private Picture background;
     private BitmapFont font;
     private BitmapText fullscreenText;
     private BitmapText levelText;
@@ -103,7 +105,7 @@ public class Settings {
         }
 
         private void applyFullscreenChange(boolean fs) {
-            AppSettings as = null; // Cannot use var here as it is initialized to null without an explicit type
+            AppSettings as = null;
             try {
                 var ctx = app.getContext();
                 if (ctx != null) {
@@ -154,6 +156,19 @@ public class Settings {
         setFlyCamEnabled(false);
 
         try {
+            background = new Picture("SettingsBackground");
+            background.setImage(assetManager, "Textures/loading_bg.png", true);
+            background.setWidth(screenW);
+            background.setHeight(screenH);
+            background.setPosition(0, 0);
+            // Expressly send the background to a negative Z layer so text stays cleanly in front
+            background.setLocalTranslation(0, 0, -1f);
+            guiNode.attachChild(background);
+        } catch (Exception _) {
+            // Does nothing
+        }
+
+        try {
             font = assetManager.loadFont("Interface/Fonts/Default.fnt");
         } catch (Exception _) {
             // Does nothing
@@ -187,6 +202,7 @@ public class Settings {
 
     public void remove() {
         try {
+            if (background != null) guiNode.detachChild(background);
             if (fullscreenText != null) guiNode.detachChild(fullscreenText);
             if (levelText != null) guiNode.detachChild(levelText);
             if (saveText != null) guiNode.detachChild(saveText);
