@@ -108,6 +108,8 @@ public class Loading {
             background.setWidth(screenW);
             background.setHeight(screenH);
             background.setPosition(0, 0);
+            // Expressly send the background to a negative Z layer so text/logos stay cleanly in front
+            background.setLocalTranslation(0, 0, -1f);
             guiNode.attachChild(background);
         } catch (Exception _) {
             // Does nothing
