@@ -96,6 +96,44 @@ public class Settings {
             float h = bt.getLineHeight();
             return mx >= x && mx <= x + w && my >= y - h && my <= y;
         }
+
+        private void updateTexts() {
+            if (fullscreenText != null) fullscreenText.setText("Fullscreen: " + (fullscreen ? "ON" : "OFF"));
+            if (levelText != null) levelText.setText("Start Level: " + startLevel);
+        }
+
+        private void applyFullscreenChange(boolean fs) {
+            AppSettings as = null;
+            try {
+                Object ctx = app.getContext();
+                if (ctx != null) {
+                    java.lang.reflect.Method getSettingsMethod = ctx.getClass().getMethod("getSettings");
+                    Object settingsObj = getSettingsMethod.invoke(ctx);
+                    if (settingsObj instanceof AppSettings settings) {
+                        as = settings;
+                    }
+                }
+            } catch (Exception _) {
+                // Handle context errors gracefully
+            }
+
+            if (as == null) {
+                as = new AppSettings(true);
+            }
+
+            as.setFullscreen(fs);
+            app.setSettings(as);
+
+            restartApp();
+        }
+
+        private void restartApp() {
+            try {
+                app.restart();
+            } catch (Exception _) {
+                LOG.info("Fullscreen change saved. Restart the application to apply display mode.");
+            }
+        }
     };
 
     public Settings(SimpleApplication app, Runnable onClose) {
@@ -162,11 +200,6 @@ public class Settings {
         setFlyCamEnabled(true);
     }
 
-    private void updateTexts() {
-        if (fullscreenText != null) fullscreenText.setText("Fullscreen: " + (fullscreen ? "ON" : "OFF"));
-        if (levelText != null) levelText.setText("Start Level: " + startLevel);
-    }
-
     private void setCursorVisible(boolean visible) {
         try {
             app.getInputManager().setCursorVisible(visible);
@@ -180,39 +213,6 @@ public class Settings {
             app.getFlyByCamera().setEnabled(enabled);
         } catch (Exception _) {
             // Does nothing
-        }
-    }
-
-    private void applyFullscreenChange(boolean fs) {
-        AppSettings as = null;
-        try {
-            Object ctx = app.getContext();
-            if (ctx != null) {
-                java.lang.reflect.Method getSettingsMethod = ctx.getClass().getMethod("getSettings");
-                Object settingsObj = getSettingsMethod.invoke(ctx);
-                if (settingsObj instanceof AppSettings settings) {
-                    as = settings;
-                }
-            }
-        } catch (Exception _) {
-            // Handle context errors gracefully
-        }
-
-        if (as == null) {
-            as = new AppSettings(true);
-        }
-
-        as.setFullscreen(fs);
-        app.setSettings(as);
-
-        restartApp();
-    }
-
-    private void restartApp() {
-        try {
-            app.restart();
-        } catch (Exception _) {
-            LOG.info("Fullscreen change saved. Restart the application to apply display mode.");
         }
     }
 }
