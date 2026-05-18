@@ -16,14 +16,9 @@ import com.jme3.input.event.TouchEvent;
 import com.jme3.math.ColorRGBA;
 import com.jme3.scene.Node;
 import com.jme3.system.AppSettings;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 public class Settings {
-    private static final Logger LOG = LoggerFactory.getLogger(Settings.class);
-
-    private static final int FONT_SIZE = GameProperties.getInt("gui.fontSize", 28);
-
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger(Settings.class);
     private final SimpleApplication app;
     private final AssetManager assetManager;
     private final Node guiNode;
@@ -34,6 +29,8 @@ public class Settings {
     private BitmapText levelText;
     private BitmapText saveText;
     private BitmapText backText;
+
+    private static final int MEDIUM_FONT = GameProperties.getInt("gui.fontSize", 28);
 
     private float lastMouseX;
     private float lastMouseY;
@@ -69,95 +66,35 @@ public class Settings {
 
         @Override
         public void onMouseButtonEvent(MouseButtonEvent evt) {
-            if (!evt.isPressed() || evt.getButtonIndex() != 0) return;
+            if (!evt.isPressed()) return;
+            if (evt.getButtonIndex() != 0) return; // left click
 
-            // Pattern matching / Switch over targeted elements based on click location
-            var clickedText = getClickedElement(lastMouseX, lastMouseY);
-            if (clickedText == null) return;
-
-            switch (clickedText) {
-                case BitmapText t when t == fullscreenText -> {
-                    fullscreen = !fullscreen;
-                    updateTexts();
-                }
-                case BitmapText t when t == levelText -> {
-                    startLevel = (startLevel >= 10) ? 1 : startLevel + 1;
-                    updateTexts();
-                }
-                case BitmapText t when t == saveText -> {
-                    SettingsStore.setFullScreen(fullscreen);
-                    SettingsStore.setStartLevel(startLevel);
-                    SettingsStore.save();
-                    applyFullscreenChange(fullscreen);
-                    closeSettings();
-                }
-                case BitmapText t when t == backText -> closeSettings();
-                default -> {
-                    // Does nothing
-                }
+            if (isInside(fullscreenText, lastMouseX, lastMouseY)) {
+                fullscreen = !fullscreen;
+                updateTexts();
+            } else if (isInside(levelText, lastMouseX, lastMouseY)) {
+                startLevel = (startLevel >= 10) ? 1 : startLevel + 1;
+                updateTexts();
+            } else if (isInside(saveText, lastMouseX, lastMouseY)) {
+                SettingsStore.setFullScreen(fullscreen);
+                SettingsStore.setStartLevel(startLevel);
+                SettingsStore.save();
+                applyFullscreenChange(fullscreen);
+                remove();
+                if (onClose != null) onClose.run();
+            } else if (isInside(backText, lastMouseX, lastMouseY)) {
+                remove();
+                if (onClose != null) onClose.run();
             }
-        }
-
-        private void updateTexts() {
-            if (fullscreenText != null) fullscreenText.setText("Fullscreen: " + (fullscreen ? "ON" : "OFF"));
-            if (levelText != null) levelText.setText("Start Level: " + startLevel);
-        }
-
-        private BitmapText getClickedElement(float mx, float my) {
-            if (isInside(fullscreenText, mx, my)) return fullscreenText;
-            if (isInside(levelText, mx, my)) return levelText;
-            if (isInside(saveText, mx, my)) return saveText;
-            if (isInside(backText, mx, my)) return backText;
-            return null;
         }
 
         private boolean isInside(BitmapText bt, float mx, float my) {
             if (bt == null) return false;
-            var translation = bt.getLocalTranslation();
-            float x = translation.x;
-            float y = translation.y;
+            float x = bt.getLocalTranslation().x;
+            float y = bt.getLocalTranslation().y;
             float w = bt.getLineWidth();
             float h = bt.getLineHeight();
             return mx >= x && mx <= x + w && my >= y - h && my <= y;
-        }
-
-        private void closeSettings() {
-            remove();
-            if (onClose != null) {
-                onClose.run();
-            }
-        }
-
-        private void applyFullscreenChange(boolean fs) {
-            AppSettings as = null;
-            try {
-                var ctx = app.getContext();
-                if (ctx != null) {
-                    var getSettingsMethod = ctx.getClass().getMethod("getSettings");
-                    if (getSettingsMethod.invoke(ctx) instanceof AppSettings settings) {
-                        as = settings;
-                    }
-                }
-            } catch (Exception _) {
-                // Handle context errors gracefully
-            }
-
-            if (as == null) {
-                as = new AppSettings(true);
-            }
-
-            as.setFullscreen(fs);
-            app.setSettings(as);
-
-            restartApp();
-        }
-
-        private void restartApp() {
-            try {
-                app.restart();
-            } catch (Exception _) {
-                LOG.info("Fullscreen change saved. Restart the application to apply display mode.");
-            }
         }
     };
 
@@ -166,31 +103,34 @@ public class Settings {
         this.assetManager = app.getAssetManager();
         this.guiNode = app.getGuiNode();
         this.onClose = onClose;
-
         this.fullscreen = SettingsStore.getFullScreen();
         this.startLevel = SettingsStore.getStartLevel();
-
         show();
     }
 
     private void show() {
-        var screenW = app.getCamera().getWidth();
-        var screenH = app.getCamera().getHeight();
+        int screenW = app.getCamera().getWidth();
+        int screenH = app.getCamera().getHeight();
 
         setCursorVisible(true);
         setFlyCamEnabled(false);
-        loadFont();
 
-        fullscreenText = createText("Fullscreen: " + (fullscreen ? "ON" : "OFF"), screenW / 2f - 120, screenH / 2f + 40);
+        try {
+            font = assetManager.loadFont("Interface/Fonts/Default.fnt");
+        } catch (Exception _) {
+            // Does nothing
+        }
+
+        fullscreenText = createButtonText("Fullscreen: " + (fullscreen ? "ON" : "OFF"), MEDIUM_FONT, screenW / 2f - 120, screenH / 2f + 40);
         guiNode.attachChild(fullscreenText);
 
         if (GameProperties.getBoolean("test.value", false)) {
-            levelText = createText("Start Level: " + startLevel, screenW / 2f - 120, screenH / 2f);
+            levelText = createButtonText("Start Level: " + startLevel, MEDIUM_FONT, screenW / 2f - 120, screenH / 2f);
             guiNode.attachChild(levelText);
         }
 
-        saveText = createText("Save", screenW / 2f - 120, screenH / 2f - 40);
-        backText = createText("Back", screenW / 2f + 40, screenH / 2f - 40);
+        saveText = createButtonText("Save", MEDIUM_FONT, screenW / 2f - 120, screenH / 2f - 40);
+        backText = createButtonText("Back", MEDIUM_FONT, screenW / 2f + 40, screenH / 2f - 40);
 
         guiNode.attachChild(saveText);
         guiNode.attachChild(backText);
@@ -198,9 +138,9 @@ public class Settings {
         app.getInputManager().addRawInputListener(mouseListener);
     }
 
-    private BitmapText createText(String text, float x, float y) {
+    private BitmapText createButtonText(String text, int size, float x, float y) {
         BitmapText bt = new BitmapText(font);
-        bt.setSize(FONT_SIZE);
+        bt.setSize(size);
         bt.setColor(ColorRGBA.White);
         bt.setText(text);
         bt.setLocalTranslation(x, y, 0);
@@ -213,14 +153,18 @@ public class Settings {
             if (levelText != null) guiNode.detachChild(levelText);
             if (saveText != null) guiNode.detachChild(saveText);
             if (backText != null) guiNode.detachChild(backText);
-
             app.getInputManager().removeRawInputListener(mouseListener);
         } catch (Exception _) {
-            // Suppress secondary clean-up exceptions safely via unnamed catch
+            // Does nothing
         }
 
         setCursorVisible(false);
         setFlyCamEnabled(true);
+    }
+
+    private void updateTexts() {
+        if (fullscreenText != null) fullscreenText.setText("Fullscreen: " + (fullscreen ? "ON" : "OFF"));
+        if (levelText != null) levelText.setText("Start Level: " + startLevel);
     }
 
     private void setCursorVisible(boolean visible) {
@@ -239,11 +183,36 @@ public class Settings {
         }
     }
 
-    private void loadFont() {
+    private void applyFullscreenChange(boolean fs) {
+        AppSettings as = null;
         try {
-            font = assetManager.loadFont("Interface/Fonts/Default.fnt");
+            Object ctx = app.getContext();
+            if (ctx != null) {
+                java.lang.reflect.Method getSettingsMethod = ctx.getClass().getMethod("getSettings");
+                Object settingsObj = getSettingsMethod.invoke(ctx);
+                if (settingsObj instanceof AppSettings settings) {
+                    as = settings;
+                }
+            }
         } catch (Exception _) {
-            // Does nothing
+            // Handle context errors gracefully
+        }
+
+        if (as == null) {
+            as = new AppSettings(true);
+        }
+
+        as.setFullscreen(fs);
+        app.setSettings(as);
+
+        restartApp();
+    }
+
+    private void restartApp() {
+        try {
+            app.restart();
+        } catch (Exception _) {
+            LOG.info("Fullscreen change saved. Restart the application to apply display mode.");
         }
     }
 }

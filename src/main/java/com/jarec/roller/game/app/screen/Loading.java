@@ -1,5 +1,6 @@
 package com.jarec.roller.game.app.screen;
 
+import com.jarec.roller.game.GameProperties;
 import com.jme3.app.SimpleApplication;
 import com.jme3.asset.AssetManager;
 import com.jme3.scene.Node;
@@ -27,6 +28,9 @@ public class Loading {
     private BitmapText newGameText;
     private BitmapText loadGameText;
     private BitmapText settingsText;
+
+    private static final int LARGE_FONT = GameProperties.getInt("loading.fontSizeLarge", 36);
+    private static final int MEDIUM_FONT = GameProperties.getInt("loading.fontSizeMedium", 28);
 
     private float lastMouseX;
     private float lastMouseY;
@@ -134,9 +138,9 @@ public class Loading {
             // Does nothing
         }
 
-        newGameText = createButtonText("New Game", 36, screenW / 2f - 80, screenH / 2f + 20);
-        loadGameText = createButtonText("Load Game", 28, screenW / 2f - 80, screenH / 2f - 30);
-        settingsText = createButtonText("Settings", 28, screenW / 2f - 80, screenH / 2f - 70);
+        newGameText = createButtonText("New Game", LARGE_FONT, screenW / 2f - 80, screenH / 2f + 20);
+        loadGameText = createButtonText("Load Game", MEDIUM_FONT, screenW / 2f - 80, screenH / 2f - 30);
+        settingsText = createButtonText("Settings", MEDIUM_FONT, screenW / 2f - 80, screenH / 2f - 70);
 
         guiNode.attachChild(newGameText);
         guiNode.attachChild(loadGameText);
