@@ -121,13 +121,13 @@ public class Settings {
             // Does nothing
         }
 
-        fullscreenText = createButtonText("Fullscreen: " + (fullscreen ? "ON" : "OFF"), MEDIUM_FONT, screenW / 2f - 120, screenH / 2f + 40);
-        guiNode.attachChild(fullscreenText);
-
         if (GameProperties.getBoolean("test.value", false)) {
-            levelText = createButtonText("Start Level: " + startLevel, MEDIUM_FONT, screenW / 2f - 120, screenH / 2f);
+            levelText = createButtonText("Start Level: " + startLevel, MEDIUM_FONT, screenW / 2f - 120, screenH / 2f + 40);
             guiNode.attachChild(levelText);
         }
+
+        fullscreenText = createButtonText("Fullscreen: " + (fullscreen ? "ON" : "OFF"), MEDIUM_FONT, screenW / 2f - 120, screenH / 2f);
+        guiNode.attachChild(fullscreenText);
 
         saveText = createButtonText("Save", MEDIUM_FONT, screenW / 2f - 120, screenH / 2f - 40);
         backText = createButtonText("Back", MEDIUM_FONT, screenW / 2f + 40, screenH / 2f - 40);
