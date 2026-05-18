@@ -27,6 +27,10 @@ import org.json.JSONObject;
 class Level {
     private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger(Level.class);
 
+    private static final float BALL_RESTITUTION = GameProperties.getFloat("physics.ballRestitution", 0.7f);
+    private static final float BALL_FRICTION = GameProperties.getFloat("physics.ballFriction",  0.4f);
+    private static final String MAT_UNSHADED = "Common/MatDefs/Misc/Unshaded.j3md";
+
     public Level(int level, AssetManager assetManager, Node rootNode, BulletAppState physicsState) {
         LOG.info("Attempting to load level {}", level);
         try {
@@ -159,8 +163,8 @@ class Level {
                 RigidBodyControl ballPhys = new RigidBodyControl(ballShape, 1.0f);
 
                 // Configure physical properties for bounce and roll
-                ballPhys.setRestitution(0.7f);
-                ballPhys.setFriction(0.4f);
+                ballPhys.setRestitution(BALL_RESTITUTION);
+                ballPhys.setFriction(BALL_FRICTION);
 
                 outlinedBall.addControl(ballPhys);
                 physicsState.getPhysicsSpace().add(ballPhys);
@@ -175,7 +179,7 @@ class Level {
                 Box testingBoxMesh = new Box(1.5f, 0.2f, 1.5f);
                 Geometry testingCubeGeom = new Geometry(ballName + "_TestPlatform", testingBoxMesh);
 
-                Material testMat = new Material(assetManager, "Common/MatDefs/Misc/Unshaded.j3md");
+                Material testMat = new Material(assetManager, MAT_UNSHADED);
                 testMat.setColor("Color", ColorRGBA.Blue);
                 testingCubeGeom.setMaterial(testMat);
 
@@ -189,8 +193,8 @@ class Level {
                 RigidBodyControl testingCubePhys = new RigidBodyControl(boxShape, 0.0f);
 
                 // Configure physical properties to reflect dynamic responses
-                testingCubePhys.setRestitution(0.7f);
-                testingCubePhys.setFriction(0.4f);
+                testingCubePhys.setRestitution(BALL_RESTITUTION);
+                testingCubePhys.setFriction(BALL_FRICTION);
 
                 outlinedCube.addControl(testingCubePhys);
 
@@ -246,8 +250,8 @@ class Level {
             RigidBodyControl fallbackPhys = new RigidBodyControl(fallbackShape, 1.0f);
 
             // Apply bounce physics configuration here as well
-            fallbackPhys.setRestitution(0.7f);
-            fallbackPhys.setFriction(0.4f);
+            fallbackPhys.setRestitution(BALL_RESTITUTION);
+            fallbackPhys.setFriction(BALL_FRICTION);
 
             outlinedFallback.addControl(fallbackPhys);
             physicsState.getPhysicsSpace().add(fallbackPhys);
@@ -260,7 +264,7 @@ class Level {
             Box fallbackBoxMesh = new Box(1.5f, 0.2f, 1.5f);
             Geometry fallbackCubeGeom = new Geometry("Fallback_TestPlatform", fallbackBoxMesh);
 
-            Material testMat = new Material(assetManager, "Common/MatDefs/Misc/Unshaded.j3md");
+            Material testMat = new Material(assetManager, MAT_UNSHADED);
             testMat.setColor("Color", ColorRGBA.Blue);
             fallbackCubeGeom.setMaterial(testMat);
 
@@ -297,7 +301,7 @@ class Level {
         outlineGeo.setName(originalGeo.getName() + "_Outline");
         outlineGeo.setLocalScale(1.0f + outlineThickness);
 
-        Material outlineMat = new Material(assetManager, "Common/MatDefs/Misc/Unshaded.j3md");
+        Material outlineMat = new Material(assetManager, MAT_UNSHADED);
         outlineMat.setColor("Color", ColorRGBA.Black);
 
         outlineMat.getAdditionalRenderState().setFaceCullMode(FaceCullMode.Front);

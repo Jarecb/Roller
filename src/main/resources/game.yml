@@ -12,3 +12,7 @@ gui:
 test:
   # Test mode flag
   value: true
+physics:
+    # Physics settings
+    ballRestitution: 0.7
+    ballFriction: 0.4
