@@ -260,6 +260,10 @@ class Level {
         rootNode.attachChild(outlinedFallback);
 
         // START TEMPORARY TESTING CODE
+//         var parkNode = ParkModel.getParkModel(parkManifest);
+//         if (parkNode != null) {
+//              rootNode.attachChild(parkNode);
+//         }
         if (physicsState != null) {
             Box fallbackBoxMesh = new Box(1.5f, 0.2f, 1.5f);
             Geometry fallbackCubeGeom = new Geometry("Fallback_TestPlatform", fallbackBoxMesh);
