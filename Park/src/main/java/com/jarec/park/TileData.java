@@ -8,13 +8,13 @@ import java.util.Objects;
  */
 public class TileData {
     private String id;
-    private String rot;
+    private ROTATION rot;
 
     // No-arg constructor required by GSON reflection
     public TileData() {
     }
 
-    public TileData(String id, String rot) {
+    public TileData(String id, ROTATION rot) {
         this.id = id;
         this.rot = rot;
     }
@@ -27,11 +27,11 @@ public class TileData {
         this.id = id;
     }
 
-    public String getRot() {
+    public ROTATION getRot() {
         return rot;
     }
 
-    public void setRot(String rot) {
+    public void setRot(ROTATION rot) {
         this.rot = rot;
     }
 

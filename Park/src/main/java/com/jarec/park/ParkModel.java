@@ -29,7 +29,7 @@ public class ParkModel extends Node {
                     }
 
                     String tileID = tile.getId();
-                    String rotation = tile.getRot();
+                    ROTATION rotation = tile.getRot();
 
                     LOG.debug("Park Model: x={}, y={}, z={} contains tile ID={}, rot={}", x, y, z, tileID, rotation);
 

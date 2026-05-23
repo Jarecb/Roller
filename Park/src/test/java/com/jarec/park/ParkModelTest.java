@@ -24,8 +24,8 @@ class ParkModelTest {
         // Create a dummy 3D array matching the type expected from ParkLoader.load()
         TileData[][][] mockManifestData = new TileData[][][]{
                 {
-                        {new TileData("flat", "N"), new TileData("low_ramp", "S")},
-                        {new TileData("low_ramp", "W"), new TileData("low_corner_ramp", "E")}
+                        {new TileData("flat", ROTATION.N), new TileData("low_ramp", ROTATION.S)},
+                        {new TileData("low_ramp", ROTATION.W), new TileData("low_corner_ramp", ROTATION.E)}
                 }
         };
 

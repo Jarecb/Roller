@@ -1,7 +1,13 @@
 package com.jarec.park.io;
 
+import com.jarec.park.ROTATION;
 import com.jarec.park.TileData;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EmptySource;
+import org.junit.jupiter.params.provider.NullSource;
+import org.junit.jupiter.params.provider.ValueSource;
+
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 
@@ -28,35 +34,26 @@ class ParkLoaderTest {
 
       // Assert specific values using our updated standard bean getters
       assertEquals("flat", result[0][0][0].getId());
-      assertEquals("N", result[0][0][0].getRot());
+      assertEquals(ROTATION.N, result[0][0][0].getRot());
 
       assertEquals("low_ramp", result[0][0][1].getId());
-      assertEquals("S", result[0][0][1].getRot());
+      assertEquals(ROTATION.S, result[0][0][1].getRot());
 
       assertEquals("low_ramp", result[0][1][0].getId());
-      assertEquals("W", result[0][1][0].getRot());
+      assertEquals(ROTATION.W, result[0][1][0].getRot());
 
       assertEquals("low_corner_ramp", result[0][1][1].getId());
-      assertEquals("E", result[0][1][1].getRot());
+      assertEquals(ROTATION.E, result[0][1][1].getRot());
     }
   }
 
-  @Test
-  void loadNullManifestReturnsNull() {
-    TileData[][][] result = ParkLoader.load(null);
-    assertNull(result);
-  }
-
-  @Test
-  void loadEmptyManifestReturnsNull() {
-    TileData[][][] result = ParkLoader.load("");
-    assertNull(result);
-  }
-
-  @Test
-  void loadBlankManifestReturnsNull() {
-    TileData[][][] result = ParkLoader.load("   ");
-    assertNull(result);
+  @ParameterizedTest
+  @NullSource          // Passes null
+  @EmptySource         // Passes ""
+  @ValueSource(strings = {"   ", "\t", "\n"}) // Passes blank variations
+  void loadInvalidOrEmptyManifestReturnsNull(String invalidInput) {
+    TileData[][][] result = ParkLoader.load(invalidInput);
+    assertNull(result, "Expected null output for input: '" + invalidInput + "'");
   }
 
   @Test
