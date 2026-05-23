@@ -1,6 +1,23 @@
 [
   [
-    ["flat", "low_ramp"],
-    ["low_ramp", "low_corner_ramp"]
+    [
+      {
+        "id": "flat",
+        "rot": "N"},
+      {
+        "id": "low_ramp",
+        "rot": "S"
+      }
+    ],
+    [
+      {
+        "id": "low_ramp",
+        "rot": "W"
+      },
+      {
+        "id": "low_corner_ramp",
+        "rot": "E"
+      }
+    ]
   ]
 ]

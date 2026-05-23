@@ -22,10 +22,10 @@ class ParkModelTest {
     @Test
     void parkModelReturnsNode() {
         // Create a dummy 3D array matching the type expected from ParkLoader.load()
-        String[][][] mockManifestData = new String[][][]{
+        TileData[][][] mockManifestData = new TileData[][][]{
                 {
-                        {"flat", "low_ramp"},
-                        {"low_ramp", "low_corner_ramp"}
+                        {new TileData("flat", "N"), new TileData("low_ramp", "S")},
+                        {new TileData("low_ramp", "W"), new TileData("low_corner_ramp", "E")}
                 }
         };
 
@@ -37,10 +37,7 @@ class ParkModelTest {
 
             // Execute the method under test
             var node = ParkModel.getParkModel(parkManifest);
-
-            // Note: Currently, ParkModel.getParkModel always returns null.
-            // Once you implement the node generation logic inside ParkModel, change this back to assertNotNull(node);
-            assertNull(node);
+            assertInstanceOf(Node.class, node);
 
             // Verify that the load method was indeed called exactly once with our manifest
             mockedLoader.verify(() -> ParkLoader.load(parkManifest), times(1));
