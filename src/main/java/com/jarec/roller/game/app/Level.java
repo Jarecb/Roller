@@ -1,6 +1,7 @@
 package com.jarec.roller.game.app;
 
 import com.jarec.roller.game.GameProperties;
+import com.jarec.roller.game.ParkLayoutStore;
 import com.jarec.roller.game.objects.Ball;
 import com.jme3.asset.AssetManager;
 import com.jme3.bullet.BulletAppState;
@@ -30,9 +31,15 @@ class Level {
     private static final float BALL_RESTITUTION = GameProperties.getFloat("physics.ballRestitution", 0.7f);
     private static final float BALL_FRICTION = GameProperties.getFloat("physics.ballFriction",  0.4f);
     private static final String MAT_UNSHADED = "Common/MatDefs/Misc/Unshaded.j3md";
+    private static final String COLOR_PARAMETER = "Color";
+    private static final float LINE_THICKNESS = GameProperties.getFloat("render.lineThickness", 0.04f);
 
     public Level(int level, AssetManager assetManager, Node rootNode, BulletAppState physicsState) {
         LOG.info("Attempting to load level {}", level);
+        if (level == 99) {
+            loadCustomLevel(assetManager, rootNode, physicsState);
+            return;
+        }
         try {
             String jsonStr = LevelData.readResource("levels.json");
             if (jsonStr == null) {
@@ -153,8 +160,7 @@ class Level {
                 applyBallMaterial(geom, assetManager, s);
             }
 
-            var lineThickness = GameProperties.getFloat("render.lineThickness", 0.04f);
-            Spatial outlinedBall = applyInvertedHullOutline(geom, assetManager, lineThickness);
+            Spatial outlinedBall = applyInvertedHullOutline(geom, assetManager);
 
             // Attach physical properties to the structured compound toon container
             if (physicsState != null) {
@@ -180,13 +186,13 @@ class Level {
                 Geometry testingCubeGeom = new Geometry(ballName + "_TestPlatform", testingBoxMesh);
 
                 Material testMat = new Material(assetManager, MAT_UNSHADED);
-                testMat.setColor("Color", ColorRGBA.Blue);
+                testMat.setColor(COLOR_PARAMETER, ColorRGBA.Blue);
                 testingCubeGeom.setMaterial(testMat);
 
                 // Positioned a short distance under the ball's base
                 testingCubeGeom.setLocalTranslation(s.x, s.y - (s.size + 5.0f), s.z);
 
-                Spatial outlinedCube = applyInvertedHullOutline(testingCubeGeom, assetManager, lineThickness);
+                Spatial outlinedCube = applyInvertedHullOutline(testingCubeGeom, assetManager);
 
                 // Pass precise shape parameters to construction map
                 BoxCollisionShape boxShape = new BoxCollisionShape(new Vector3f(1.5f, 0.2f, 1.5f));
@@ -206,6 +212,77 @@ class Level {
 
         LOG.info("Configured {} cartoon-outlined physics balls.", specs.size());
         return true;
+    }
+
+    private void loadCustomLevel(AssetManager assetManager, Node rootNode,
+                                 BulletAppState physicsState) {
+        LOG.info("Initializing custom park level from the level designer.");
+
+        java.util.List<ParkLayoutStore.TilePlacement> tiles = ParkLayoutStore.load();
+        if (tiles.isEmpty()) {
+            loadFallbackLevel(assetManager, rootNode, physicsState);
+            return;
+        }
+
+        Geometry ball = new Ball(assetManager).getGeom();
+        ball.setLocalTranslation(0f, 4f, 0f);
+        Spatial outlinedBall = applyInvertedHullOutline(ball, assetManager);
+
+        if (physicsState != null) {
+            RigidBodyControl ballPhys = new RigidBodyControl(
+                    new SphereCollisionShape(1f), 1f);
+            ballPhys.setRestitution(BALL_RESTITUTION);
+            ballPhys.setFriction(BALL_FRICTION);
+            outlinedBall.addControl(ballPhys);
+            physicsState.getPhysicsSpace().add(ballPhys);
+        }
+        rootNode.attachChild(outlinedBall);
+
+        for (ParkLayoutStore.TilePlacement tile : tiles) {
+            float worldX = tile.x() * 3f;
+            float worldZ = tile.z() * 3f;
+            Box tileMesh = new Box(1.5f,
+                    "ramp".equals(tile.id()) ? 0.25f : 0.2f, 1.5f);
+            Geometry tileGeometry = new Geometry(
+                    "Custom_" + tile.id() + "_" + tile.x() + "_" + tile.z(),
+                    tileMesh);
+
+            Material tileMaterial = new Material(assetManager, MAT_UNSHADED);
+            tileMaterial.setColor(COLOR_PARAMETER, switch (tile.id()) {
+                case "sticky" -> ColorRGBA.Magenta;
+                case "ramp" -> ColorRGBA.Orange;
+                case "corner" -> ColorRGBA.Cyan;
+                default -> ColorRGBA.Blue;
+            });
+            tileGeometry.setMaterial(tileMaterial);
+            tileGeometry.setLocalTranslation(worldX, 0f, worldZ);
+
+            float angle = switch (tile.rotation()) {
+                case "E" -> com.jme3.math.FastMath.HALF_PI;
+                case "S" -> com.jme3.math.FastMath.PI;
+                case "W" -> -com.jme3.math.FastMath.HALF_PI;
+                default -> 0f;
+            };
+            if ("ramp".equals(tile.id())) {
+                tileGeometry.rotate(angle, 0f, 0f);
+                tileGeometry.rotate(0f, 0f, com.jme3.math.FastMath.QUARTER_PI);
+            } else {
+                tileGeometry.rotate(0f, angle, 0f);
+            }
+
+            if (physicsState != null) {
+                BoxCollisionShape tileShape =
+                        new BoxCollisionShape(new Vector3f(1.5f, 0.2f, 1.5f));
+                RigidBodyControl tilePhysics =
+                        new RigidBodyControl(tileShape, 0f);
+                tilePhysics.setRestitution(tile.friction() >= 0.85f
+                        ? 0.05f : BALL_RESTITUTION);
+                tilePhysics.setFriction(tile.friction());
+                tileGeometry.addControl(tilePhysics);
+                physicsState.getPhysicsSpace().add(tilePhysics);
+            }
+            rootNode.attachChild(tileGeometry);
+        }
     }
 
     private void applyBallMaterial(Geometry geom, AssetManager assetManager, LevelData.BallSpec s) {
@@ -241,8 +318,7 @@ class Level {
         // Use default fallback coordinate offsets
         ball.setLocalTranslation(0f, 5f, 0f);
 
-        var lineThickness = GameProperties.getFloat("render.lineThickness", 0.04f);
-        Spatial outlinedFallback = applyInvertedHullOutline(ball, assetManager, lineThickness);
+        Spatial outlinedFallback = applyInvertedHullOutline(ball, assetManager);
 
         if (physicsState != null) {
             // Re-use standard scaling parameters matching default Ball initialization
@@ -259,23 +335,18 @@ class Level {
 
         rootNode.attachChild(outlinedFallback);
 
-        // START TEMPORARY TESTING CODE
-//         var parkNode = ParkModel.getParkModel(parkManifest);
-//         if (parkNode != null) {
-//              rootNode.attachChild(parkNode);
-//         }
         if (physicsState != null) {
             Box fallbackBoxMesh = new Box(1.5f, 0.2f, 1.5f);
             Geometry fallbackCubeGeom = new Geometry("Fallback_TestPlatform", fallbackBoxMesh);
 
             Material testMat = new Material(assetManager, MAT_UNSHADED);
-            testMat.setColor("Color", ColorRGBA.Blue);
+            testMat.setColor(COLOR_PARAMETER, ColorRGBA.Blue);
             fallbackCubeGeom.setMaterial(testMat);
 
             // Positioned right under the fallback ball coordinates (0, 5, 0)
             fallbackCubeGeom.setLocalTranslation(0f, 5.0f, 0f);
 
-            Spatial outlinedCube = applyInvertedHullOutline(fallbackCubeGeom, assetManager, lineThickness);
+            Spatial outlinedCube = applyInvertedHullOutline(fallbackCubeGeom, assetManager);
 
             BoxCollisionShape fallbackBoxShape = new BoxCollisionShape(new Vector3f(1.5f, 0.2f, 1.5f));
             RigidBodyControl fallbackCubePhys = new RigidBodyControl(fallbackBoxShape, 0.0f);
@@ -288,13 +359,12 @@ class Level {
             physicsState.getPhysicsSpace().add(fallbackCubePhys);
             rootNode.attachChild(outlinedCube);
         }
-        // END TEMPORARY TESTING CODE
     }
 
     /**
      * Generates a duplicate back-facing mesh layer to serve as a high-performance, hardware-agnostic outline.
      */
-    private Spatial applyInvertedHullOutline(Geometry originalGeo, AssetManager assetManager, float outlineThickness) {
+    private Spatial applyInvertedHullOutline(Geometry originalGeo, AssetManager assetManager) {
         Node container = new Node(originalGeo.getName() + "_ToonGroup");
 
         container.setLocalTranslation(originalGeo.getLocalTranslation().clone());
@@ -303,10 +373,10 @@ class Level {
 
         Geometry outlineGeo = originalGeo.clone(false);
         outlineGeo.setName(originalGeo.getName() + "_Outline");
-        outlineGeo.setLocalScale(1.0f + outlineThickness);
+        outlineGeo.setLocalScale(1.0f + LINE_THICKNESS);
 
         Material outlineMat = new Material(assetManager, MAT_UNSHADED);
-        outlineMat.setColor("Color", ColorRGBA.Black);
+        outlineMat.setColor(COLOR_PARAMETER, ColorRGBA.Black);
 
         outlineMat.getAdditionalRenderState().setFaceCullMode(FaceCullMode.Front);
         outlineGeo.setMaterial(outlineMat);

@@ -17,7 +17,8 @@ public class Roller extends SimpleApplication {
 
     private static final Logger LOG = LoggerFactory.getLogger(Roller.class);
 
-    static void main() {
+    @SuppressWarnings({"java:S1172", "unused"})
+    public static void main(String[] args) {
         LOG.info("Bootstrapping Roller application instance...");
         try {
             Roller app = new Roller();
@@ -28,8 +29,8 @@ public class Roller extends SimpleApplication {
             AppSettings settings = new AppSettings(true);
             settings.setTitle("Roller");
 
-            // Set as false to skip the JmeDialogsFactory popup window entirely
-            app.setShowSettings(testMode);
+            // The application configures AppSettings above, so don't block startup on the native dialog.
+            app.setShowSettings(false);
             app.setDisplayStatView(testMode);
             app.setDisplayFps(testMode);
 

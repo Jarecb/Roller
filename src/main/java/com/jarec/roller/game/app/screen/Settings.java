@@ -31,8 +31,9 @@ public class Settings {
     private BitmapText levelText;
     private BitmapText saveText;
     private BitmapText backText;
+    private BitmapText designerText;
 
-    private static final int MEDIUM_FONT = GameProperties.getInt("gui.fontSize", 28);
+    private static final int MEDIUM_FONT = GameProperties.getInt("gui.fontSizeMedium", 28);
 
     private float lastMouseX;
     private float lastMouseY;
@@ -62,8 +63,8 @@ public class Settings {
 
         @Override
         public void onMouseMotionEvent(MouseMotionEvent evt) {
-            lastMouseX = evt.getX();
-            lastMouseY = evt.getY();
+            lastMouseX = (float) evt.getX();
+            lastMouseY = (float) evt.getY();
         }
 
         @Override
@@ -87,6 +88,10 @@ public class Settings {
             } else if (isInside(backText, lastMouseX, lastMouseY)) {
                 remove();
                 if (onClose != null) onClose.run();
+            } else if (isInside(designerText, lastMouseX, lastMouseY)) {
+                remove();
+                new com.jarec.roller.game.app.screen.LevelDesigner(
+                        app, Settings.this::returnFromDesigner);
             }
         }
 
@@ -149,8 +154,8 @@ public class Settings {
     }
 
     private void show() {
-        var screenW = app.getCamera().getWidth();
-        var screenH = app.getCamera().getHeight();
+        float screenW = (float) app.getCamera().getWidth();
+        float screenH = (float) app.getCamera().getHeight();
 
         setCursorVisible(true);
         setFlyCamEnabled(false);
@@ -175,25 +180,37 @@ public class Settings {
         }
 
         if (GameProperties.getBoolean("test.value", false)) {
-            levelText = createButtonText("Start Level: " + startLevel, MEDIUM_FONT, screenW / 2f - 120, screenH / 2f + 40);
+            levelText = createButtonText("Start Level: " + startLevel,
+                    screenW / 2f - 120f, screenH / 2f + 40f);
             guiNode.attachChild(levelText);
         }
 
-        fullscreenText = createButtonText("Fullscreen: " + (fullscreen ? "ON" : "OFF"), MEDIUM_FONT, screenW / 2f - 120, screenH / 2f);
+        fullscreenText = createButtonText("Fullscreen: " + (fullscreen ? "ON" : "OFF"),
+                screenW / 2f - 120f, screenH / 2f);
         guiNode.attachChild(fullscreenText);
 
-        saveText = createButtonText("Save", MEDIUM_FONT, screenW / 2f - 120, screenH / 2f - 40);
-        backText = createButtonText("Back", MEDIUM_FONT, screenW / 2f + 40, screenH / 2f - 40);
+        saveText = createButtonText("Save",
+                screenW / 2f - 120f, screenH / 2f - 40f);
+        backText = createButtonText("Back",
+                screenW / 2f + 40f, screenH / 2f - 40f);
 
         guiNode.attachChild(saveText);
         guiNode.attachChild(backText);
+        designerText = createButtonText(
+                "Level Designer", screenW / 2f - 120f, screenH / 2f - 80f);
+        guiNode.attachChild(designerText);
 
         app.getInputManager().addRawInputListener(mouseListener);
     }
 
-    private BitmapText createButtonText(String text, int size, float x, float y) {
+    private void returnFromDesigner() {
+        startLevel = SettingsStore.getStartLevel();
+        show();
+    }
+
+    private BitmapText createButtonText(String text, float x, float y) {
         var bt = new BitmapText(font);
-        bt.setSize(size);
+        bt.setSize((float) MEDIUM_FONT);
         bt.setColor(ColorRGBA.White);
         bt.setText(text);
         bt.setLocalTranslation(x, y, 0);
@@ -207,6 +224,7 @@ public class Settings {
             if (levelText != null) guiNode.detachChild(levelText);
             if (saveText != null) guiNode.detachChild(saveText);
             if (backText != null) guiNode.detachChild(backText);
+            if (designerText != null) guiNode.detachChild(designerText);
             app.getInputManager().removeRawInputListener(mouseListener);
         } catch (Exception _) {
             // Does nothing

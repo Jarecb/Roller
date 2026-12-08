@@ -4,6 +4,7 @@ import com.jarec.park.io.ParkLoader;
 import com.jme3.asset.AssetManager;
 import com.jme3.scene.Node;
 import com.jme3.scene.Spatial;
+import com.jme3.math.FastMath;
 
 public class ParkModel extends Node {
 
@@ -51,8 +52,17 @@ public class ParkModel extends Node {
             return;
         }
 
-        // Apply offset based on X/Y and rotation based on tile.rot
-        Node modelNode = new Node(x + "/" + y);
+        Node modelNode = new Node(x + "/" + y + "/" + z);
+        modelNode.setLocalTranslation(x * 3f, y * 0.4f, z * 3f);
+        float angle = switch (rotation == null ? ROTATION.N : rotation) {
+            case N -> 0f;
+            case E -> FastMath.HALF_PI;
+            case S -> FastMath.PI;
+            case W -> -FastMath.HALF_PI;
+        };
+        modelNode.setLocalRotation(
+                new com.jme3.math.Quaternion().fromAngleAxis(
+                        angle, com.jme3.math.Vector3f.UNIT_Y));
         modelNode.attachChild(model);
 
         LOG.info("Applying rotation {} to tile ID={}", rotation, tileID);

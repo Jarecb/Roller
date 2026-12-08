@@ -1,52 +1,63 @@
 package com.jarec.park;
 
-import com.jarec.park.io.ParkLoader;
 import com.jme3.asset.AssetManager;
 import com.jme3.scene.Node;
 import org.junit.jupiter.api.Test;
-import org.mockito.MockedStatic;
 
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
+import java.io.IOException;
+import java.io.InputStream;
+import java.lang.reflect.InvocationHandler;
+import java.lang.reflect.Method;
+import java.lang.reflect.Proxy;
+import java.nio.charset.StandardCharsets;
+
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 class ParkModelTest {
-    String nullManifest = null;
-    String parkManifest = "parkManifest.json";
-
     @Test
-    void parkModelHasNullManifest() {
-        // Create a lightweight mock of AssetManager instead of instantiating the interface
-        AssetManager mockAssetManager = mock(AssetManager.class);
-
-        var node = ParkModel.getParkModel(nullManifest, mockAssetManager);
-        assertNull(node);
+    void parkModelReturnsNullForInvalidManifest() {
+        assertNull(ParkModel.getParkModel(null, null));
     }
 
     @Test
-    void parkModelReturnsNode() {
-        // Create a lightweight mock of AssetManager
-        AssetManager mockAssetManager = mock(AssetManager.class);
+    void parkModelReturnsNodeForValidManifest() throws IOException {
+        String manifest;
+        try (InputStream input = getClass().getResourceAsStream("/parkManifest.json")) {
+            assertNotNull(input);
+            manifest = new String(input.readAllBytes(), StandardCharsets.UTF_8);
+        }
 
-        // Create a dummy 3D array matching the type expected from ParkLoader.load()
-        TileData[][][] mockManifestData = new TileData[][][]{
-                {
-                        {new TileData("flat", ROTATION.N), new TileData("low_ramp", ROTATION.S)},
-                        {new TileData("low_ramp", ROTATION.W), new TileData("low_corner_ramp", ROTATION.E)}
-                }
-        };
+        AssetManager assetManager = (AssetManager) Proxy.newProxyInstance(
+                AssetManager.class.getClassLoader(),
+                new Class<?>[]{AssetManager.class},
+                new NullModelAssetManager());
 
-        // Mock the static ParkLoader class
-        try (MockedStatic<ParkLoader> mockedLoader = mockStatic(ParkLoader.class)) {
+        Node park = ParkModel.getParkModel(manifest, assetManager);
 
-            // Return the 3D array to satisfy ParkLoader.load()'s return type signature
-            mockedLoader.when(() -> ParkLoader.load(parkManifest)).thenReturn(mockManifestData);
+        assertNotNull(park);
+    }
 
-            // Execute the method under test, passing our mocked asset manager dependency
-            var node = ParkModel.getParkModel(parkManifest, mockAssetManager);
-            assertInstanceOf(Node.class, node);
+    private static final class NullModelAssetManager implements InvocationHandler {
+        @Override
+        public Object invoke(Object proxy, Method method, Object[] args) {
+            if (method.getDeclaringClass() == Object.class) {
+                return handleObjectMethod(proxy, method, args);
+            }
+            if ("loadModel".equals(method.getName())) {
+                return null;
+            }
+            throw new UnsupportedOperationException("Unexpected AssetManager method: " + method.getName());
+        }
 
-            // Verify that the load method was indeed called exactly once with our manifest
-            mockedLoader.verify(() -> ParkLoader.load(parkManifest), times(1));
+        private Object handleObjectMethod(Object proxy, Method method, Object[] args) {
+            return switch (method.getName()) {
+                case "equals" -> proxy == args[0];
+                case "hashCode" -> System.identityHashCode(proxy);
+                case "toString" -> NullModelAssetManager.class.getSimpleName();
+                default -> throw new UnsupportedOperationException(
+                        "Unexpected Object method: " + method.getName());
+            };
         }
     }
 }

@@ -41,8 +41,12 @@ public class App {
         LOG.info("Spawning active Asset Loading Screen state...");
         new Loading(app, () -> {
             LOG.info("Loading screen asset pre-fetch completed. Dispatching level instantiation callback.");
-            initializeGame(startLevel);
+            initializeGame(getStartLevelForNewGame());
         });
+    }
+
+    static int getStartLevelForNewGame() {
+        return SettingsStore.getStartLevel();
     }
 
     /**
